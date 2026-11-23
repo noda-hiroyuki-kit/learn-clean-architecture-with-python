@@ -13,6 +13,7 @@
         "Abstra",
         "addopts",
         "caplog",
+        "capsys",
         "celerybeat",
         "charliermarsh",
         "cls",
