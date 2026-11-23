@@ -12,6 +12,7 @@
     "words": [
         "Abstra",
         "addopts",
+        "caplog",
         "celerybeat",
         "charliermarsh",
         "cls",
