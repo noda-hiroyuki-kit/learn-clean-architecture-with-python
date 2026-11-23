@@ -43,8 +43,10 @@ class TestInMemoryTaskRepository:
         repository.save(task)
         repository.delete(task.id)
 
-        with pytest.raises(TaskNotFoundError):
+        with pytest.raises(TaskNotFoundError) as exc_info:
             repository.get(task.id)
+
+        assert exc_info.value.task_id == task.id
 
     def test_find_by_projectでプロジェクトのタスクだけを取得できる(self) -> None:
         """指定したプロジェクトのタスクだけを取得できることを確認する."""
@@ -154,5 +156,7 @@ class TestInMemoryProjectRepository:
         repository.save(project)
         repository.delete(project.id)
 
-        with pytest.raises(ProjectNotFoundError):
+        with pytest.raises(ProjectNotFoundError) as exc_info:
             repository.get(project.id)
+
+        assert exc_info.value.project_id == project.id

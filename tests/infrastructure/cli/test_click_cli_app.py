@@ -497,14 +497,31 @@ class TestTaskMenu:
     """タスク詳細の表示を検証する."""
 
     def testタスク詳細を表示する(
-        self, cli: ClickCli, capsys: pytest.CaptureFixture[str]
+        self,
+        cli: ClickCli,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
     ) -> None:
-        """取得したタスクの詳細を表示する."""
+        """取得したタスクの詳細と操作を表示する."""
+        monkeypatch.setattr(click, "prompt", Mock(return_value=""))
         cli._display_task_menu("task-id")
 
-        assert (
-            "タイトル:  タスク\n説明:      タスクの説明\n"
-            "状態:      [TODO]\n優先度:    中" in (capsys.readouterr().out)
+        output = capsys.readouterr().out
+
+        assert all(
+            text in output
+            for text in (
+                (
+                    "タイトル:  タスク\n説明:      タスクの説明\n"
+                    "状態:      [TODO]\n優先度:    中"
+                ),
+                "[1] タイトルを編集",
+                "[2] 説明を編集",
+                "[3] 優先度を編集",
+                "[4] タスクを完了",
+                "[5] タスクを削除",
+                "[Enter] メインメニューに戻る",
+            )
         )
 
     def test取得失敗を表示する(
@@ -517,6 +534,148 @@ class TestTaskMenu:
         cli._display_task_menu("task-id")
 
         assert "取得エラー" in capsys.readouterr().err
+
+
+class TestTaskMenuChoice:
+    """タスクメニューの選択を検証する."""
+
+    @pytest.mark.parametrize(
+        ("choice", "expected"),
+        [
+            ("1", ("_update_task_field", ("task-id", "title", "新しいタイトル"))),
+            (
+                "2",
+                ("_update_task_field", ("task-id", "description", "新しい説明")),
+            ),
+            ("3", ("_update_task_priority", ("task-id",))),
+            ("4", ("_complete_task", ("task-id",))),
+            ("5", ("_delete_task", ("task-id",))),
+            ("", None),
+            ("invalid", None),
+        ],
+    )
+    def test選択に対応する操作を呼び出す(
+        self,
+        cli: ClickCli,
+        monkeypatch: pytest.MonkeyPatch,
+        choice: str,
+        expected: tuple[str, tuple[str, ...]] | None,
+    ) -> None:
+        """選択した操作だけを実行する."""
+        calls: list[tuple[str, tuple[str, ...]]] = []
+        methods = (
+            "_update_task_field",
+            "_update_task_priority",
+            "_complete_task",
+            "_delete_task",
+        )
+        for method in methods:
+            monkeypatch.setattr(
+                cli,
+                method,
+                lambda *args, method=method: calls.append((method, args)),
+            )
+
+        cli._handle_task_menu_choice("task-id", choice)
+
+        assert calls == ([expected] if expected is not None else [])
+
+
+class TestUpdateTaskField:
+    """タスクの項目更新を検証する."""
+
+    @pytest.mark.parametrize(
+        ("field", "prompt"),
+        [("title", "新しいタイトル"), ("description", "新しい説明")],
+    )
+    def test入力を指定項目として更新する(
+        self,
+        cli: ClickCli,
+        monkeypatch: pytest.MonkeyPatch,
+        field: str,
+        prompt: str,
+    ) -> None:
+        """入力された値を指定したタスク項目の更新に渡す."""
+        monkeypatch.setattr(click, "prompt", Mock(return_value="更新値"))
+
+        cli._update_task_field("task-id", field, prompt)
+
+        assert cli.app.task_controller.handle_update.call_args == call(
+            "task-id", **{field: "更新値"}
+        )
+
+    def test更新失敗を表示して一時停止する(
+        self,
+        cli: ClickCli,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """更新失敗時にエラーを表示して一時停止する."""
+        monkeypatch.setattr(click, "prompt", Mock(return_value="更新値"))
+        cli.app.task_controller.handle_update.return_value = OperationResult.fail(
+            "更新エラー"
+        )
+
+        cli._update_task_field("task-id", "title", "新しいタイトル")
+        output = capsys.readouterr()
+
+        assert ("更新エラー" in output.err, click.pause.call_count) == (True, 1)
+
+
+class TestDeleteTask:
+    """タスク削除を検証する."""
+
+    def test確認をキャンセルすると削除しない(
+        self, cli: ClickCli, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """確認をキャンセルした場合は削除処理を呼び出さない."""
+        monkeypatch.setattr(click, "confirm", Mock(return_value=False))
+
+        cli._delete_task("task-id")
+
+        assert cli.app.task_controller.handle_delete.call_count == 0
+
+    def test削除成功を表示する(
+        self,
+        cli: ClickCli,
+        task: TaskViewModel,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """削除成功時に完了メッセージを表示する."""
+        monkeypatch.setattr(click, "confirm", Mock(return_value=True))
+        cli.app.task_controller.handle_delete.return_value = OperationResult.succeed(
+            task
+        )
+
+        cli._delete_task("task-id")
+        output = capsys.readouterr().out
+
+        assert (
+            cli.app.task_controller.handle_delete.call_args,
+            "タスクが正常に削除されました" in output,
+        ) == (call("task-id"), True)
+
+    def test削除失敗を表示して一時停止する(
+        self,
+        cli: ClickCli,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """削除失敗時にエラーを表示して一時停止する."""
+        monkeypatch.setattr(click, "confirm", Mock(return_value=True))
+        cli.app.task_controller.handle_delete.return_value = OperationResult.fail(
+            "削除エラー"
+        )
+
+        cli._delete_task("task-id")
+        output = capsys.readouterr()
+
+        assert (
+            cli.app.task_controller.handle_delete.call_args,
+            "削除エラー" in output.err,
+            click.pause.call_count,
+        ) == (call("task-id"), True, 1)
 
 
 class TestUpdateTaskPriority:

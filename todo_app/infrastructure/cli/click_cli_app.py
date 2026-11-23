@@ -239,11 +239,55 @@ class ClickCli:
         click.echo(f"状態:      {task.status_display}")
         click.echo(f"優先度:    {task.priority_display}")
 
+        # Display simplified action menu
+        click.echo("\n操作内容:")
+        click.echo("[1] タイトルを編集")
+        click.echo("[2] 説明を編集")
+        click.echo("[3] 優先度を編集")
+        click.echo("[4] タスクを完了")
+        click.echo("[5] タスクを削除")
+        click.echo("[Enter] メインメニューに戻る")
+
+        choice = click.prompt("操作を選択してください", type=str, default="")
+        self._handle_task_menu_choice(task_id, choice)
+
+    def _handle_task_menu_choice(self, task_id: str, choice: str) -> None:
+        """タスクメニューの選択を処理する."""
+        actions = {
+            "1": lambda: self._update_task_field(task_id, "title", "新しいタイトル"),
+            "2": lambda: self._update_task_field(task_id, "description", "新しい説明"),
+            "3": lambda: self._update_task_priority(task_id),
+            "4": lambda: self._complete_task(task_id),
+            "5": lambda: self._delete_task(task_id),
+        }
+        action = actions.get(choice)
+        if action is not None:
+            action()
+
+    def _update_task_field(self, task_id: str, field: str, prompt: str) -> None:
+        """タスクの指定された項目を更新する."""
+        value = click.prompt(prompt, type=str)
+        result = self.app.task_controller.handle_update(task_id, **{field: value})
+        if not result.is_success:
+            click.secho(result.error.message, fg="red", err=True)
+            click.pause()
+
+    def _delete_task(self, task_id: str) -> None:
+        """タスクを削除する."""
+        if not click.confirm("本当にこのタスクを削除しますか?"):
+            return
+        result = self.app.task_controller.handle_delete(task_id)
+        if result.is_success:
+            click.echo("タスクが正常に削除されました")
+            return
+        click.secho(result.error.message, fg="red", err=True)
+        click.pause()
+
     def _update_task_priority(self, task_id: str) -> None:
         """タスクの優先度を更新する."""
         priorities = {"1": Priority.LOW, "2": Priority.MEDIUM, "3": Priority.HIGH}
 
-        click.echo("\n優先度:")
+        click.echo("\n優先度を選択してください:")
         for key, priority in priorities.items():
             click.echo(f"[{key}] {priority.name}")
 
@@ -257,7 +301,7 @@ class ClickCli:
 
     def _complete_task(self, task_id: str) -> None:
         """タスクを完了する."""
-        notes = click.prompt("完了メモ (任意)", type=str, default="")
+        notes = click.prompt("完了メモ(任意)", type=str, default="")
         result = self.app.task_controller.handle_complete(
             task_id=str(task_id), notes=notes or None
         )
