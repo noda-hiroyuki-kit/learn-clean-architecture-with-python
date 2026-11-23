@@ -5,6 +5,8 @@
 import importlib
 import logging
 import runpy
+import subprocess
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 from unittest.mock import Mock, call
@@ -168,6 +170,25 @@ class TestMain:
 
     class TestModuleExecution:
         """直接実行を検証する."""
+
+        def testスクリプトを直接実行してcliを起動する(
+            self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+        ) -> None:
+            """検索パスにプロジェクトルートがなくてもCLIを起動できる."""
+            monkeypatch.setenv("TODO_REPOSITORY_TYPE", "memory")
+            script = Path(__file__).resolve().parents[1] / "todo_app" / "main.py"
+            result = subprocess.run(  # noqa: S603
+                [sys.executable, "-I", str(script)],
+                cwd=tmp_path,
+                input="",
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                timeout=15,
+                check=False,
+            )
+
+            assert "プロジェクト:" in result.stdout
 
         def testメインの結果を終了コードにする(
             self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path

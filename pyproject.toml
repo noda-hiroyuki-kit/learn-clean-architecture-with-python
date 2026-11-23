@@ -7,6 +7,14 @@ dependencies = [
     "dotenv>=0.9.9",
 ]
 
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "todo_app"
+module-root = ""
+
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
