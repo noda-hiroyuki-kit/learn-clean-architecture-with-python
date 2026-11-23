@@ -22,6 +22,7 @@ from todo_app.application.use_cases.project_use_cases import (
     ListProjectsUseCase,
     UpdateProjectUseCase,
 )
+from todo_app.domain.value_object import ProjectStatus
 from todo_app.interfaces.controllers.project_controller import ProjectController
 from todo_app.interfaces.presenters.base import ProjectPresenter
 from todo_app.interfaces.view_models.base import ErrorViewModel
@@ -61,7 +62,7 @@ class TestProjectController:
                 id="project-id",
                 name="プロジェクト",
                 description="説明",
-                status="ACTIVE",
+                status=ProjectStatus.ACTIVE,
                 completion_date=None,
                 tasks=[],
             )
@@ -69,7 +70,6 @@ class TestProjectController:
                 id="project-id",
                 name="プロジェクト",
                 description="説明",
-                project_type="通常",
                 status_display="進行中",
                 task_count=0,
                 completed_task_count=0,
@@ -160,7 +160,7 @@ class TestProjectController:
             project_id = "12345678-1234-5678-1234-567812345678"
             response = CompleteProjectResponse(
                 id=project_id,
-                status="COMPLETED",
+                status=ProjectStatus.COMPLETED,
                 completion_date=datetime(2026, 1, 1, tzinfo=UTC),
                 task_count=2,
                 completion_notes="完了メモ",
@@ -170,14 +170,14 @@ class TestProjectController:
                 completion_notes="完了メモ",
             )
             complete_use_case.execute.return_value = Result.success(response)
-            presenter.present_complete.return_value = view_model
+            presenter.present_completion.return_value = view_model
 
             result = controller.handle_complete(project_id, "完了メモ")
 
             assert (
                 result.success,
                 complete_use_case.execute.call_args,
-                presenter.present_complete.call_args,
+                presenter.present_completion.call_args,
             ) == (
                 view_model,
                 call(
@@ -264,7 +264,7 @@ class TestProjectController:
                 id=project_id,
                 name="プロジェクト",
                 description="説明",
-                status="ACTIVE",
+                status=ProjectStatus.ACTIVE,
                 completion_date=None,
                 tasks=[],
             )
@@ -272,7 +272,6 @@ class TestProjectController:
                 id=project_id,
                 name="プロジェクト",
                 description="説明",
-                project_type="通常",
                 status_display="進行中",
                 task_count=0,
                 completed_task_count=0,
@@ -367,7 +366,7 @@ class TestProjectController:
                     id="project-1",
                     name="プロジェクト1",
                     description="説明1",
-                    status="ACTIVE",
+                    status=ProjectStatus.ACTIVE,
                     completion_date=None,
                     tasks=[],
                 ),
@@ -375,7 +374,7 @@ class TestProjectController:
                     id="project-2",
                     name="プロジェクト2",
                     description="説明2",
-                    status="ACTIVE",
+                    status=ProjectStatus.ACTIVE,
                     completion_date=None,
                     tasks=[],
                 ),
@@ -385,7 +384,6 @@ class TestProjectController:
                     id="project-1",
                     name="プロジェクト1",
                     description="説明1",
-                    project_type="通常",
                     status_display="進行中",
                     task_count=0,
                     completed_task_count=0,
@@ -396,7 +394,6 @@ class TestProjectController:
                     id="project-2",
                     name="プロジェクト2",
                     description="説明2",
-                    project_type="通常",
                     status_display="進行中",
                     task_count=0,
                     completed_task_count=0,
@@ -472,7 +469,7 @@ class TestProjectController:
                 id=project_id,
                 name="更新後のプロジェクト",
                 description="更新後の説明",
-                status="ACTIVE",
+                status=ProjectStatus.ACTIVE,
                 completion_date=None,
                 tasks=[],
             )
@@ -480,7 +477,6 @@ class TestProjectController:
                 id=project_id,
                 name="更新後のプロジェクト",
                 description="更新後の説明",
-                project_type="通常",
                 status_display="進行中",
                 task_count=0,
                 completed_task_count=0,

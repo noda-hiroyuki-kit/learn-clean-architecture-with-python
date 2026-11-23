@@ -86,7 +86,7 @@ class ProjectController:
             result = self.complete_use_case.execute(request)
 
             if result.is_success:
-                view_model = self.presenter.present_complete(result.value)
+                view_model = self.presenter.present_completion(result.value)
                 return OperationResult.succeed(view_model)
 
             error_vm = self.presenter.present_error(

@@ -8,6 +8,7 @@ from uuid import uuid4
 import pytest
 
 from todo_app.application.common.result import ErrorCode
+from todo_app.application.dtos.operations import DeletionOutcome
 from todo_app.application.dtos.project_dto import (
     CompleteProjectRequest,
     CompleteProjectResponse,
@@ -25,6 +26,7 @@ from todo_app.application.use_cases.project_use_cases import (
     ListProjectsUseCase,
     UpdateProjectUseCase,
 )
+from todo_app.application.use_cases.task_use_cases import DeleteTaskUseCase
 from todo_app.domain.entities.project import (
     DESCRIPTION_MAX_LENGTH,
     NAME_MAX_LENGTH,
@@ -295,7 +297,7 @@ class TestCreateProjectUseCase:
             self, fixture_response: ProjectResponse
         ) -> None:
             """作成時のレスポンスがACTIVE状態であることを確認する."""
-            assert fixture_response.status == "ACTIVE"
+            assert fixture_response.status is ProjectStatus.ACTIVE
 
         def test_作成時の完了日時はnoneになる(
             self, fixture_response: ProjectResponse
@@ -955,8 +957,8 @@ class TestCompleteProjectUseCase:
         def test_valueのstatusがcompletedになる(
             self, fixture_response: CompleteProjectResponse
         ) -> None:
-            """valueのstatusが文字列のCOMPLETEDになることを確認する."""
-            assert fixture_response.status == ProjectStatus.COMPLETED.value
+            """valueのstatusがProjectStatus.COMPLETEDになることを確認する."""
+            assert fixture_response.status is ProjectStatus.COMPLETED
 
         def test_valueのcompletion_dateが完了時刻になる(
             self,
@@ -1230,4 +1232,61 @@ class TestCompleteProjectUseCase:
                 ProjectStatus.ACTIVE,
                 TaskStatus.TODO,
                 None,
+            )
+
+
+class TestDeleteTaskUseCase:
+    """project_use_casesのDeleteTaskUseCaseのテスト."""
+
+    class Test存在するtaskを削除できる:
+        """存在するTaskを削除して削除結果を返す."""
+
+        def test_taskを削除して削除結果を返す(self) -> None:
+            """Taskの削除と削除対象IDを含む結果を確認する."""
+            repository = InMemoryTaskRepository()
+            task = Task(title="削除対象", description="説明")
+            repository.save(task)
+            result = DeleteTaskUseCase(repository).execute(task.id)
+
+            with pytest.raises(TaskNotFoundError):
+                repository.get(task.id)
+
+            assert result.value == DeletionOutcome(task.id)
+
+    class Test存在しないtaskの場合は失敗する:
+        """存在しないTaskの削除でNOT_FOUNDを返す."""
+
+        @pytest.fixture(scope="class")
+        @classmethod
+        def fixture_task_id(cls) -> UUID:
+            """存在しないTaskのIDを生成する."""
+            return uuid4()
+
+        @pytest.fixture(scope="class")
+        @classmethod
+        def fixture_result(cls, fixture_task_id: UUID) -> Result:
+            """存在しないTaskの削除結果を返す."""
+            repository = InMemoryTaskRepository()
+            return DeleteTaskUseCase(repository).execute(fixture_task_id)
+
+        @pytest.fixture(scope="class")
+        @classmethod
+        def fixture_error(cls, fixture_result: Result) -> Error:
+            """失敗結果からエラーを取り出す."""
+            error = fixture_result.error
+            assert error is not None
+            return error
+
+        def test_not_foundエラーが返る(
+            self, fixture_result: Result, fixture_error: Error, fixture_task_id: UUID
+        ) -> None:
+            """実行失敗とエラーコード・メッセージを確認する."""
+            assert (
+                fixture_result.is_success,
+                fixture_error.code,
+                fixture_error.message,
+            ) == (
+                False,
+                ErrorCode.NOT_FOUND,
+                f"id {fixture_task_id} の Task が見つかりません",
             )

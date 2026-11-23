@@ -15,6 +15,7 @@ from todo_app.domain.exceptions import ValidationError
 from todo_app.domain.value_object import ProjectStatus, TaskStatus
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
     from uuid import UUID
 
     from todo_app.domain.entities.task import Task
@@ -54,6 +55,15 @@ class Project(Entity):
             raise ValueError(msg)
         self._tasks[task.id] = task
         task.project_id = self.id
+
+    def replace_tasks(self, tasks: Iterable[Task]) -> None:
+        """関連するタスクを置き換える.
+
+        Args:
+            tasks (Iterable[Task]): 置き換えるタスク.
+
+        """
+        self._tasks = {task.id: task for task in tasks}
 
     def remove_task(self, task_id: UUID) -> None:
         """タスクを削除する."""

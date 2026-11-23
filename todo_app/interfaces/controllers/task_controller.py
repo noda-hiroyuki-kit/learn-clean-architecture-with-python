@@ -40,20 +40,34 @@ class TaskController:
     presenter: TaskPresenter
 
     def handle_create(
-        self, title: str, description: str
+        self,
+        title: str,
+        description: str,
+        project_id: str | None = None,
+        priority: str | None = None,
+        due_date: str | None = None,
     ) -> OperationResult[TaskViewModel]:
         """タスク作成のリクエストを処理する.
 
         Args:
             title (str): タスクのタイトル
             description (str): タスクの説明
+            project_id (str | None): プロジェクトID
+            priority (str | None): 優先度
+            due_date (str | None): 期限
 
         Returns:
             OperationResult[TaskViewModel]: タスク作成の結果
 
         """
         try:
-            request = CreateTaskRequest(title=title, description=description)
+            request = CreateTaskRequest(
+                title=title,
+                description=description,
+                project_id=project_id,
+                priority=priority,
+                due_date=due_date,
+            )
             result = self.create_use_case.execute(request)
 
             if result.is_success:

@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from todo_app.domain.entities.project import Project
+    from todo_app.domain.value_object import ProjectStatus
 
 
 @dataclass(frozen=True)
@@ -62,7 +63,7 @@ class ProjectResponse:
     id: str
     name: str
     description: str
-    status: str
+    status: ProjectStatus
     completion_date: datetime | None
     tasks: Sequence[TaskResponse]
 
@@ -73,7 +74,7 @@ class ProjectResponse:
             id=str(project.id),
             name=project.name,
             description=project.description,
-            status=project.status.value,
+            status=project.status,
             completion_date=project.completed_at or None,
             tasks=[TaskResponse.from_entity(t) for t in project.tasks],
         )
@@ -84,7 +85,7 @@ class CompleteProjectResponse:
     """プロジェクト完了のレスポンス用のデータ構造."""
 
     id: str
-    status: str
+    status: ProjectStatus
     completion_date: datetime
     task_count: int
     completion_notes: str | None
@@ -97,7 +98,7 @@ class CompleteProjectResponse:
             raise BusinessRuleViolationError(msg)
         return cls(
             id=str(project.id),
-            status=project.status.value,
+            status=project.status,
             completion_date=project.completed_at,
             task_count=len(project.tasks),
             completion_notes=project.completion_notes,

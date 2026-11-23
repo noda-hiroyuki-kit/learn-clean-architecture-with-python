@@ -19,6 +19,7 @@ from todo_app.application.dtos.task_dto import TaskResponse
 from todo_app.domain.entities.project import Project
 from todo_app.domain.entities.task import Task
 from todo_app.domain.exceptions import BusinessRuleViolationError, ValidationError
+from todo_app.domain.value_object import ProjectStatus
 
 if TYPE_CHECKING:
     from typing import Any
@@ -226,11 +227,11 @@ class TestProjectResponse:
             """プロジェクトの説明が設定されることを確認する."""
             assert fixture_response.description == "プロジェクトの説明"
 
-        def test_statusが列挙型の値に変換される(
+        def test_statusが列挙型のまま保持される(
             self, fixture_response: ProjectResponse
         ) -> None:
-            """完了状態が列挙型の文字列値に変換されることを確認する."""
-            assert fixture_response.status == "COMPLETED"
+            """プロジェクトのstatusがProjectStatusのまま保持されることを確認する."""
+            assert fixture_response.status is ProjectStatus.COMPLETED
 
         def test_completion_dateが日時のまま保持される(
             self, fixture_response: ProjectResponse
@@ -271,8 +272,8 @@ class TestProjectResponse:
             return ProjectResponse.from_entity(Project(name="未完了プロジェクト"))
 
         def test_statusがactiveになる(self, fixture_response: ProjectResponse) -> None:
-            """未完了プロジェクトのstatusがACTIVEになることを確認する."""
-            assert fixture_response.status == "ACTIVE"
+            """未完了プロジェクトのstatusがACTIVEのenumであることを確認する."""
+            assert fixture_response.status is ProjectStatus.ACTIVE
 
         def test_completion_dateがnoneになる(
             self, fixture_response: ProjectResponse
@@ -317,11 +318,11 @@ class TestCompleteProjectResponse:
             """プロジェクトのUUIDが文字列に変換されることを確認する."""
             assert fixture_response.id == PROJECT_ID
 
-        def test_statusが列挙型の値に変換される(
+        def test_statusが列挙型のまま保持される(
             self, fixture_response: CompleteProjectResponse
         ) -> None:
-            """プロジェクトのstatusが列挙型の値に変換されることを確認する."""
-            assert fixture_response.status == "COMPLETED"
+            """プロジェクトのstatusがProjectStatusのまま保持されることを確認する."""
+            assert fixture_response.status is ProjectStatus.COMPLETED
 
         def test_completion_dateにタイムゾーンとマイクロ秒が設定される(
             self, fixture_response: CompleteProjectResponse

@@ -153,6 +153,18 @@ class TestProject:
             fixture_project.add_task(fixture_task)
             assert fixture_task.project_id == fixture_project.id
 
+        def test_replace_tasksで既存タスクが置き換わる(
+            self, fixture_project: Project, fixture_task: Task
+        ) -> None:
+            """replace_tasksで既存タスクが置き換わることを確認する."""
+            replacement_task = Task(
+                title="Replacement Task", description="Replacement Description"
+            )
+            fixture_project.add_task(fixture_task)
+            fixture_project.mark_completed()
+            fixture_project.replace_tasks([replacement_task])
+            assert fixture_project.tasks == [replacement_task]
+
         def test_完了したプロジェクトにタスクを追加するとValueErrorになる(
             self, fixture_project: Project, fixture_task: Task
         ) -> None:

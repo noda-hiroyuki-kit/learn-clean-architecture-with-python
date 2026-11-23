@@ -70,13 +70,13 @@ class ProjectPresenter(ABC):
         raise NotImplementedError
 
     @abstractmethod
-    def present_complete(
-        self, project_response: CompleteProjectResponse
+    def present_completion(
+        self, completion_response: CompleteProjectResponse
     ) -> ProjectCompletionViewModel:
         """CompleteProjectResponseをProjectCompletionViewModelに変換するための抽象メソッド.
 
         Args:
-            project_response (CompleteProjectResponse): 完了したプロジェクトの
+            completion_response (CompleteProjectResponse): 完了したプロジェクトの
                 レスポンスオブジェクト
 
         Returns:
