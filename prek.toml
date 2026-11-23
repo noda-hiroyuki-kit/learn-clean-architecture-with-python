@@ -21,7 +21,7 @@ stages = ["commit-msg"]
 
 [[repos]]
 repo = "https://github.com/astral-sh/ruff-pre-commit"
-rev = "v0.17.5"
+rev = "v0.17.6"
 
 [[repos.hooks]]
 id = "ruff-check"
@@ -32,7 +32,7 @@ id = "ruff-format"
 
 [[repos]]
 repo = "https://github.com/astral-sh/ty-pre-commit"
-rev = "v0.0.104"
+rev = "v0.0.108"
 
 [[repos.hooks]]
 id = "ty"

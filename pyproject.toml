@@ -161,8 +161,6 @@ runner = "uv-venv-lock-runner"
 description = "update dependency"
 skip_install = true
 commands = [
-    ["uv", "python", "upgrade", "3.14"],
-    ["uv", "python", "upgrade", "3.15"],
     ["prek", "update"],
     ["uv", "lock", "-U"],
     ["uv", "sync"],
