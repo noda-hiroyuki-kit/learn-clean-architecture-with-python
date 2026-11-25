@@ -259,6 +259,7 @@ class TestTaskResponse:
             due_date = datetime(2026, 12, 31, 12, tzinfo=UTC)
             completed_at = datetime(2026, 11, 1, 10, tzinfo=UTC)
             task = Task(
+                project_id=UUID(int=0),
                 title="テストタスク",
                 description="タスクの説明",
                 due_date=Deadline(due_date),
@@ -275,7 +276,7 @@ class TestTaskResponse:
         @classmethod
         def fixture_response_without_optional_fields(cls) -> TaskResponse:
             """任意フィールドのないTaskのレスポンスを返す."""
-            task = Task(title="タスク", description="説明")
+            task = Task(project_id=UUID(int=0), title="タスク", description="説明")
             return TaskResponse.from_entity(task)
 
         def test_idが文字列に変換される(self, fixture_response: TaskResponse) -> None:
@@ -332,7 +333,7 @@ class TestTaskResponse:
                 response.project_id,
                 response.completion_date,
                 response.completion_notes,
-            ) == (None, None, None, None)
+            ) == (None, str(UUID(int=0)), None, None)
 
         @pytest.mark.parametrize(
             "field_name",

@@ -59,21 +59,27 @@ class TestCheckDeadlinesUseCase:
         def fixture_tasks(cls, fixture_clock: dt.datetime) -> list[Task]:
             """期限なし、期限到達、しきい値内外のタスクを返す."""
             return [
-                Task(title="期限なし", description=""),
+                Task(project_id=UUID(int=0), title="期限なし", description=""),
                 Task(
-                    title="期限到達", description="", due_date=Deadline(fixture_clock)
+                    project_id=UUID(int=0),
+                    title="期限到達",
+                    description="",
+                    due_date=Deadline(fixture_clock),
                 ),
                 Task(
+                    project_id=UUID(int=0),
                     title="期限まで半日",
                     description="",
                     due_date=Deadline(fixture_clock + dt.timedelta(hours=12)),
                 ),
                 Task(
+                    project_id=UUID(int=0),
                     title="しきい値ちょうど",
                     description="",
                     due_date=Deadline(fixture_clock + dt.timedelta(days=1)),
                 ),
                 Task(
+                    project_id=UUID(int=0),
                     title="しきい値超過",
                     description="",
                     due_date=Deadline(
@@ -124,6 +130,7 @@ class TestCheckDeadlinesUseCase:
         """既定値とは異なるしきい値と残り日数で通知する."""
         days, expected_count, expected_days = case
         task = Task(
+            project_id=UUID(int=0),
             title="期限あり",
             description="",
             due_date=Deadline(fixture_clock + dt.timedelta(days=days, hours=12)),
@@ -161,7 +168,12 @@ class TestCheckDeadlinesUseCase:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """期限を過ぎたタスクは通知対象に含めない."""
-        task = Task(title="期限切れ", description="", due_date=Deadline(fixture_clock))
+        task = Task(
+            project_id=UUID(int=0),
+            title="期限切れ",
+            description="",
+            due_date=Deadline(fixture_clock),
+        )
         real_datetime = dt.datetime
 
         class StubDatetime(real_datetime):
@@ -224,6 +236,7 @@ class TestCheckDeadlinesUseCase:
     ) -> None:
         """通知に失敗した場合は成功件数を返さず検証エラーを返す."""
         task = Task(
+            project_id=UUID(int=0),
             title="期限あり",
             description="",
             due_date=Deadline(fixture_clock + dt.timedelta(hours=1)),

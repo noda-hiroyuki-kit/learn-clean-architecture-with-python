@@ -2,6 +2,8 @@
 # Copyright (c) 2026 Noda Hiroyuki.
 """NotificationPortのテスト."""
 
+from uuid import UUID
+
 import pytest
 
 from todo_app.application.service_ports.notifications import NotificationPort
@@ -88,7 +90,11 @@ class TestNotificationPort:
         @classmethod
         def fixture_task(cls) -> Task:
             """テスト用のTaskを生成するフィクスチャ."""
-            return Task(title="Test Task", description="Test Description")
+            return Task(
+                project_id=UUID(int=0),
+                title="Test Task",
+                description="Test Description",
+            )
 
         def test_notify_task_completedはNotImplementedErrorを送出する(
             self, fixture_port: DelegatingNotificationPort, fixture_task: Task
@@ -124,7 +130,11 @@ class TestNotificationPort:
         @classmethod
         def fixture_task(cls) -> Task:
             """テスト用のTaskを生成するフィクスチャ."""
-            return Task(title="Test Task", description="Test Description")
+            return Task(
+                project_id=UUID(int=0),
+                title="Test Task",
+                description="Test Description",
+            )
 
         def test_notify_task_completedでタスク完了の通知が送信される(
             self, fixture_port: SpyNotificationPort, fixture_task: Task

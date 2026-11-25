@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 from todo_app.domain.entities.entity import Entity
 from todo_app.domain.exceptions import ValidationError
-from todo_app.domain.value_object import ProjectStatus, TaskStatus
+from todo_app.domain.value_object import ProjectStatus, ProjectType, TaskStatus
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -31,6 +31,7 @@ class Project(Entity):
 
     name: str
     description: str = ""
+    project_type: ProjectType = field(default=ProjectType.REGULAR)
     status: ProjectStatus = field(default=ProjectStatus.ACTIVE, init=False)
     completed_at: dt.datetime | None = field(default=None, init=False)
     completion_notes: str | None = field(default=None, init=False)
@@ -47,6 +48,15 @@ class Project(Entity):
         if self.description and len(self.description) > DESCRIPTION_MAX_LENGTH:
             msg = f"説明は{DESCRIPTION_MAX_LENGTH}文字以下としてください"
             raise ValidationError(msg)
+
+    @classmethod
+    def create_inbox(cls) -> Project:
+        """INBOXプロジェクトを作成する."""
+        return cls(
+            name="INBOX",
+            description="未引当タスクのための規定プロジェクト",
+            project_type=ProjectType.INBOX,
+        )
 
     def add_task(self, task: Task) -> None:
         """タスクを追加する."""
@@ -67,8 +77,7 @@ class Project(Entity):
 
     def remove_task(self, task_id: UUID) -> None:
         """タスクを削除する."""
-        if task := self._tasks.pop(task_id, None):
-            task.project_id = None
+        self._tasks.pop(task_id, None)
 
     def get_task(self, task_id: UUID) -> Task | None:
         """タスクを取得する."""

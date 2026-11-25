@@ -7,7 +7,7 @@ default_stages= ["pre-commit", "manual"]
 
 [[repos]]
 repo = "https://github.com/streetsidesoftware/cspell-cli"
-rev = "v10.4.1"
+rev = "v10.5.0"
 
 [[repos.hooks]]
 id = "cspell"
@@ -32,7 +32,7 @@ id = "ruff-format"
 
 [[repos]]
 repo = "https://github.com/astral-sh/ty-pre-commit"
-rev = "v0.0.108"
+rev = "v0.0.110"
 
 [[repos.hooks]]
 id = "ty"

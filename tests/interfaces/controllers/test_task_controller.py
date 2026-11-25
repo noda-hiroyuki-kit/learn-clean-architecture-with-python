@@ -62,6 +62,7 @@ class TestTaskController:
                 description="説明",
                 status=TaskStatus.TODO,
                 priority=Priority.MEDIUM,
+                project_id="project-id",
             )
             view_model = TaskViewModel(
                 id=task_id,
@@ -165,6 +166,7 @@ class TestTaskController:
                 description="説明",
                 status=TaskStatus.TODO,
                 priority=Priority.MEDIUM,
+                project_id="project-id",
             )
             view_model = TaskViewModel(
                 id="task-id",
@@ -264,6 +266,7 @@ class TestTaskController:
                 description="説明",
                 status=TaskStatus.DONE,
                 priority=Priority.MEDIUM,
+                project_id="project-id",
             )
             view_model = TaskViewModel(
                 id="task-id",
@@ -370,6 +373,7 @@ class TestTaskController:
                 description="更新後の説明",
                 status=TaskStatus.DONE,
                 priority=Priority.HIGH,
+                project_id="project-id",
             )
             view_model = TaskViewModel(
                 id=task_id,

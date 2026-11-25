@@ -10,14 +10,14 @@ from typing import TYPE_CHECKING
 
 from todo_app.application.repositories.project_repository import ProjectRepository
 from todo_app.application.repositories.task_repository import TaskRepository
+from todo_app.domain.entities.project import Project
 from todo_app.domain.exceptions import ProjectNotFoundError, TaskNotFoundError
-from todo_app.domain.value_object import TaskStatus
+from todo_app.domain.value_object import ProjectType, TaskStatus
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
     from uuid import UUID
 
-    from todo_app.domain.entities.project import Project
     from todo_app.domain.entities.task import Task
 
 logger = getLogger(__name__)
@@ -134,6 +134,22 @@ class InMemoryProjectRepository(ProjectRepository):
             self._load_project_tasks(project)
             return project
         raise ProjectNotFoundError(project_id)
+
+    def get_inbox(self) -> Project:
+        """保存済みのINBOXを取得し、存在しなければ作成する.
+
+        Returns
+        -------
+        Project
+            INBOXプロジェクト.
+
+        """
+        for project in self._projects.values():
+            if project.project_type is ProjectType.INBOX:
+                return self.get(project.id)
+        inbox = Project.create_inbox()
+        self.save(inbox)
+        return inbox
 
     def get_all(self) -> list[Project]:
         """全てのプロジェクトを取得.

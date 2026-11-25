@@ -4,9 +4,11 @@
 
 from typing import TYPE_CHECKING
 from unittest.mock import Mock
+from uuid import UUID
 
 import pytest
 
+from todo_app.application.dtos.task_dto import CreateTaskRequest
 from todo_app.domain.entities.project import Project
 from todo_app.domain.entities.task import Task
 from todo_app.infrastructure.configuration import container
@@ -38,6 +40,17 @@ def application(
 
 class TestCreateApplication:
     """アプリケーションの組み立てを検証する."""
+
+    def test_project未指定のタスクはINBOXで取得できる(
+        self, application: Application
+    ) -> None:
+        """作成したタスクを共有リポジトリ経由でINBOXから取得する."""
+        application.create_task_use_case.execute(
+            CreateTaskRequest(title="INBOXタスク", description="")
+        )
+
+        inbox = application.project_repository.get_inbox()
+        assert [task.title for task in inbox.tasks] == ["INBOXタスク"]
 
     @pytest.mark.parametrize(
         ("controller", "attribute", "use_case"),
@@ -109,7 +122,7 @@ class TestCreateApplication:
         self, application: Application, recorder: NotificationRecorder
     ) -> None:
         """コントローラー経由のタスク完了を通知サービスに伝える."""
-        task = Task(title="Task", description="Description")
+        task = Task(project_id=UUID(int=0), title="Task", description="Description")
         application.task_repository.save(task)
 
         application.task_controller.handle_complete(str(task.id))
@@ -121,7 +134,7 @@ class TestCreateApplication:
     ) -> None:
         """プロジェクトの完了時に共有リポジトリの関連タスクを通知する."""
         project = Project(name="Project")
-        task = Task(title="Task", description="Description")
+        task = Task(project_id=UUID(int=0), title="Task", description="Description")
         task.project_id = project.id
         application.project_repository.save(project)
         application.task_repository.save(task)

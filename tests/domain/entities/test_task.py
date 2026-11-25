@@ -3,6 +3,7 @@
 """Taskエンティティのテスト."""
 
 import datetime as dt
+from uuid import UUID
 
 import pytest
 
@@ -26,6 +27,7 @@ class TestTask:
         def fixture_task(cls) -> Task:
             """テスト用のTaskを生成するフィクスチャ."""
             return Task(
+                project_id=UUID(int=0),
                 title="Test Task",
                 description="Test Description",
             )
@@ -42,9 +44,9 @@ class TestTask:
             """descriptionが設定されることを確認する."""
             assert fixture_task.description == "Test Description"
 
-        def test_project_idは既定でNoneに設定される(self, fixture_task: Task) -> None:
-            """project_idが既定でNoneに設定されることを確認する."""
-            assert fixture_task.project_id is None
+        def test_project_idが設定される(self, fixture_task: Task) -> None:
+            """project_idが設定されることを確認する."""
+            assert fixture_task.project_id == UUID(int=0)
 
         def test_priorityは既定でMEDIUMに設定される(self, fixture_task: Task) -> None:
             """priorityが既定でMEDIUMに設定されることを確認する."""
@@ -67,13 +69,13 @@ class TestTask:
         def test最大長ちょうどのtitleで生成できる(self) -> None:
             """最大長ちょうどのtitleでTaskを生成できることを確認する."""
             title = "a" * TITLE_MAX_LENGTH
-            task = Task(title=title, description="")
+            task = Task(project_id=UUID(int=0), title=title, description="")
             assert task.title == title
 
         def test最大長ちょうどのdescriptionで生成できる(self) -> None:
             """最大長ちょうどのdescriptionでTaskを生成できることを確認する."""
             description = "a" * DESCRIPTION_MAX_LENGTH
-            task = Task(title="タスク", description=description)
+            task = Task(project_id=UUID(int=0), title="タスク", description=description)
             assert task.description == description
 
     class Test検証エラーになる:
@@ -83,7 +85,7 @@ class TestTask:
         def test空のtitleはvalue_errorになる(self, title: str) -> None:
             """空文字または空白のみのtitleはValueErrorになることを確認する."""
             with pytest.raises(ValueError, match=r"^タイトルが必要です$"):
-                Task(title=title, description="")
+                Task(project_id=UUID(int=0), title=title, description="")
 
         def test_titleが最大長を超えるとvalue_errorになる(self) -> None:
             """titleが最大長を超える場合はValueErrorになることを確認する."""
@@ -91,7 +93,11 @@ class TestTask:
                 ValueError,
                 match=f"タイトルは{TITLE_MAX_LENGTH}文字以内である必要があります",
             ):
-                Task(title="a" * (TITLE_MAX_LENGTH + 1), description="")
+                Task(
+                    project_id=UUID(int=0),
+                    title="a" * (TITLE_MAX_LENGTH + 1),
+                    description="",
+                )
 
         def test_descriptionが最大長を超えるとvalue_errorになる(self) -> None:
             """descriptionが最大長を超える場合はValueErrorになることを確認する."""
@@ -99,7 +105,11 @@ class TestTask:
                 ValueError,
                 match=f"説明は{DESCRIPTION_MAX_LENGTH}文字以内である必要があります",
             ):
-                Task(title="タスク", description="a" * (DESCRIPTION_MAX_LENGTH + 1))
+                Task(
+                    project_id=UUID(int=0),
+                    title="タスク",
+                    description="a" * (DESCRIPTION_MAX_LENGTH + 1),
+                )
 
     class TestTaskのメソッドのテスト:
         """Taskのメソッドに関するテスト."""
@@ -109,6 +119,7 @@ class TestTask:
         def fixture_task(cls) -> Task:
             """テスト用のTaskを生成するフィクスチャ."""
             return Task(
+                project_id=UUID(int=0),
                 title="Complete project proposal",
                 description="Draft and review the proposal for the new client project",
                 due_date=Deadline(dt.datetime.now(tz=dt.UTC) + dt.timedelta(days=7)),
@@ -120,6 +131,7 @@ class TestTask:
         def fixture_task_overdue(cls) -> Task:
             """テスト用のTaskを生成するフィクスチャ."""
             return Task(
+                project_id=UUID(int=0),
                 title="Complete project proposal",
                 description="Draft and review the proposal for the new client project",
                 due_date=Deadline(dt.datetime.now(tz=dt.UTC) + dt.timedelta(days=1)),
@@ -131,6 +143,7 @@ class TestTask:
         def fixture_task_due_none(cls) -> Task:
             """期限が設定されていないTaskを生成するフィクスチャ."""
             return Task(
+                project_id=UUID(int=0),
                 title="Complete project proposal",
                 description="Draft and review the proposal for the new client project",
                 due_date=None,

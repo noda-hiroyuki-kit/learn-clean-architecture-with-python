@@ -3,7 +3,7 @@
 """Projectに関連するユースケースのテスト."""
 
 from typing import TYPE_CHECKING
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 
@@ -39,12 +39,11 @@ from todo_app.domain.exceptions import (
     TaskNotFoundError,
     ValidationError,
 )
-from todo_app.domain.value_object import ProjectStatus, TaskStatus
+from todo_app.domain.value_object import ProjectStatus, ProjectType, TaskStatus
 
 if TYPE_CHECKING:
     import datetime as dt
     from collections.abc import Sequence
-    from uuid import UUID
 
     from todo_app.application.common.result import Error, Result
 
@@ -64,6 +63,15 @@ class InMemoryProjectRepository(ProjectRepository):
         except KeyError as e:
             raise ProjectNotFoundError(project_id) from e
 
+    def get_inbox(self) -> Project:
+        """保存済みのINBOXを取得し、存在しなければ作成する."""
+        for project in self._projects.values():
+            if project.project_type is ProjectType.INBOX:
+                return project
+        inbox = Project.create_inbox()
+        self.save(inbox)
+        return inbox
+
     def get_all(self) -> list[Project]:
         """保存されている全てのProjectを取得する."""
         return list(self._projects.values())
@@ -76,6 +84,13 @@ class InMemoryProjectRepository(ProjectRepository):
     def delete(self, project_id: UUID) -> None:
         """Projectを削除する."""
         self._projects.pop(project_id, None)
+
+
+def test_project_repositoryのget_inboxは作成したINBOXを再利用する() -> None:
+    """INBOXを一度だけ作成し、保存済みのINBOXを返す."""
+    repository = InMemoryProjectRepository()
+    inbox = repository.get_inbox()
+    assert repository.get_inbox() is inbox
 
 
 class InMemoryTaskRepository(TaskRepository):
@@ -879,13 +894,21 @@ class TestCompleteProjectUseCase:
         @classmethod
         def fixture_incomplete_task(cls) -> Task:
             """未完了のテスト用Taskを生成するフィクスチャ."""
-            return Task(title="Incomplete Task", description="Test Description")
+            return Task(
+                project_id=UUID(int=0),
+                title="Incomplete Task",
+                description="Test Description",
+            )
 
         @pytest.fixture
         @classmethod
         def fixture_done_task(cls) -> Task:
             """完了済みのテスト用Taskを生成するフィクスチャ."""
-            task = Task(title="Done Task", description="Test Description")
+            task = Task(
+                project_id=UUID(int=0),
+                title="Done Task",
+                description="Test Description",
+            )
             task.complete()
             return task
 
@@ -1104,7 +1127,9 @@ class TestCompleteProjectUseCase:
             project_repository = InMemoryProjectRepository()
             project = Project(name="Test Project")
             task = ValidationErrorTask(
-                title="Test Task", description="Test Description"
+                project_id=UUID(int=0),
+                title="Test Task",
+                description="Test Description",
             )
             project.add_task(task)
             project_repository.save(project)
@@ -1159,7 +1184,9 @@ class TestCompleteProjectUseCase:
         def fixture_task(cls) -> Task:
             """状態変更後にビジネスルール違反を送出するTaskを返す."""
             return BusinessRuleViolationTask(
-                title="Test Task", description="Test Description"
+                project_id=UUID(int=0),
+                title="Test Task",
+                description="Test Description",
             )
 
         @pytest.fixture
@@ -1244,7 +1271,7 @@ class TestDeleteTaskUseCase:
         def test_taskを削除して削除結果を返す(self) -> None:
             """Taskの削除と削除対象IDを含む結果を確認する."""
             repository = InMemoryTaskRepository()
-            task = Task(title="削除対象", description="説明")
+            task = Task(project_id=UUID(int=0), title="削除対象", description="説明")
             repository.save(task)
             result = DeleteTaskUseCase(repository).execute(task.id)
 

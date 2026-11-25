@@ -15,7 +15,7 @@ from todo_app.domain.entities.project import (
 )
 from todo_app.domain.entities.task import Task
 from todo_app.domain.exceptions import ValidationError
-from todo_app.domain.value_object import ProjectStatus
+from todo_app.domain.value_object import ProjectStatus, ProjectType
 
 if TYPE_CHECKING:
     import datetime as dt
@@ -63,6 +63,17 @@ class TestProject:
         def test_statusの初期値はACTIVEである(self, fixture_project: Project) -> None:
             """statusの初期値がACTIVEであることを確認する."""
             assert fixture_project.status is ProjectStatus.ACTIVE
+
+        def test_project_typeの初期値はREGULARである(
+            self, fixture_project: Project
+        ) -> None:
+            """project_typeの初期値がREGULARであることを確認する."""
+            assert fixture_project.project_type is ProjectType.REGULAR
+
+        def test_create_inboxでINBOXプロジェクトが作成される(self) -> None:
+            """create_inboxでINBOXプロジェクトが作成されることを確認する."""
+            project = Project.create_inbox()
+            assert project.project_type is ProjectType.INBOX
 
         def test_completed_atの初期値はNoneである(
             self, fixture_project: Project
@@ -132,11 +143,12 @@ class TestProject:
 
         @pytest.fixture
         @classmethod
-        def fixture_task(cls) -> Task:
+        def fixture_task(cls, fixture_project: Project) -> Task:
             """テスト用のTaskを生成するフィクスチャ."""
             return Task(
                 title="Test Task",
                 description="Test Description",
+                project_id=fixture_project.id,
             )
 
         def test_add_taskでタスクが追加される(
@@ -158,7 +170,9 @@ class TestProject:
         ) -> None:
             """replace_tasksで既存タスクが置き換わることを確認する."""
             replacement_task = Task(
-                title="Replacement Task", description="Replacement Description"
+                title="Replacement Task",
+                description="Replacement Description",
+                project_id=fixture_project.id,
             )
             fixture_project.add_task(fixture_task)
             fixture_project.mark_completed()
@@ -200,13 +214,13 @@ class TestProject:
             fixture_project.remove_task(fixture_task.id)
             assert fixture_project.get_task(fixture_task.id) is None
 
-        def test_remove_taskでタスクのproject_idがNoneになる(
+        def test_remove_taskでタスクのproject_idは変わらない(
             self, fixture_project: Project, fixture_task: Task
         ) -> None:
-            """remove_taskでタスクのproject_idがNoneになることを確認する."""
+            """remove_taskでタスクのproject_idが変わらないことを確認する."""
             fixture_project.add_task(fixture_task)
             fixture_project.remove_task(fixture_task.id)
-            assert fixture_task.project_id is None
+            assert fixture_task.project_id == fixture_project.id
 
         def test_remove_taskで存在しないタスクを削除してもエラーにならない(
             self, fixture_project: Project
@@ -232,7 +246,11 @@ class TestProject:
             self, fixture_project: Project, fixture_task: Task
         ) -> None:
             """incomplete_tasksで未完了のタスクのみ取得できることを確認する."""
-            done_task = Task(title="Done Task", description="Done Description")
+            done_task = Task(
+                title="Done Task",
+                description="Done Description",
+                project_id=fixture_project.id,
+            )
             fixture_project.add_task(fixture_task)
             fixture_project.add_task(done_task)
             done_task.complete()

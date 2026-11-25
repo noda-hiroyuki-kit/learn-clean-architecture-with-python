@@ -102,8 +102,8 @@ class TaskResponse:
     description: str
     status: TaskStatus
     priority: Priority
+    project_id: str
     due_date: dt.datetime | None = None
-    project_id: str | None = None
     completion_date: dt.datetime | None = None
     completion_notes: str | None = None
 
@@ -116,8 +116,8 @@ class TaskResponse:
             description=task.description,
             status=task.status,
             priority=task.priority,
+            project_id=str(task.project_id),
             due_date=task.due_date.due_date if task.due_date else None,
-            project_id=str(task.project_id) if task.project_id else None,
             completion_date=task.completed_at,
             completion_notes=task.completion_notes,
         )

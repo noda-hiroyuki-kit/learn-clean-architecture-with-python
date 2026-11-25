@@ -40,6 +40,18 @@ class ProjectRepository(ABC):
         raise NotImplementedError
 
     @abstractmethod
+    def get_inbox(self) -> Project:
+        """Inbox用のProjectを取得し、存在しなければ作成する.
+
+        Returns
+        -------
+        Project
+            Inbox用のProjectエンティティ.
+
+        """
+        raise NotImplementedError
+
+    @abstractmethod
     def get_all(self) -> list[Project]:
         """全てのProjectを取得する.
 

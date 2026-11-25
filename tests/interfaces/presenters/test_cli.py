@@ -31,6 +31,7 @@ def task_response() -> TaskResponse:
         description="説明",
         status=TaskStatus.TODO,
         priority=Priority.MEDIUM,
+        project_id="project-id",
     )
 
 
@@ -48,7 +49,7 @@ class TestCliTaskPresenter:
             status_display="[TODO]",
             priority_display="中",
             due_date_display="期限なし",
-            project_display="",
+            project_display="プロジェクト: project-id",
             completion_info="未完了",
         )
 
@@ -148,7 +149,7 @@ class TestCliProjectPresenter:
             status_display="[TODO]",
             priority_display="中",
             due_date_display="期限なし",
-            project_display="",
+            project_display="プロジェクト: project-id",
             completion_info="未完了",
         )
         expected = ProjectViewModel(

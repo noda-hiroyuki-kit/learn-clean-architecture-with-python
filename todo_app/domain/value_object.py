@@ -25,6 +25,13 @@ class ProjectStatus(Enum):
     COMPLETED = "COMPLETED"
 
 
+class ProjectType(Enum):
+    """プロジェクトの種類を表す列挙型."""
+
+    REGULAR = "REGULAR"
+    INBOX = "INBOX"
+
+
 class Priority(Enum):
     """タスクの優先度を表す列挙型."""
 

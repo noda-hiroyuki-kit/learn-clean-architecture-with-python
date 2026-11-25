@@ -26,12 +26,12 @@ class Task(Entity):
 
     title: str
     description: str
+    project_id: UUID
     due_date: Deadline | None = None
     priority: Priority = Priority.MEDIUM
     status: TaskStatus = field(default=TaskStatus.TODO, init=False)
     completed_at: dt.datetime | None = field(default=None, init=False)
     completion_notes: str | None = field(default=None, init=False)
-    project_id: UUID | None = field(default=None, init=False)
 
     def __post_init__(self) -> None:
         """エンティティの初期化後に検証を行う."""

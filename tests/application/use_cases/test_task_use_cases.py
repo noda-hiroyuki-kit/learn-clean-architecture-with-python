@@ -4,7 +4,7 @@
 
 import datetime as dt
 from typing import TYPE_CHECKING
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 
@@ -37,11 +37,10 @@ from todo_app.domain.exceptions import (
     TaskNotFoundError,
     ValidationError,
 )
-from todo_app.domain.value_object import Deadline, Priority, TaskStatus
+from todo_app.domain.value_object import Deadline, Priority, ProjectType, TaskStatus
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
-    from uuid import UUID
 
     from todo_app.application.common.result import Error, Result
 
@@ -94,6 +93,15 @@ class InMemoryProjectRepository(ProjectRepository):
             return self._projects[project_id]
         except KeyError as e:
             raise ProjectNotFoundError(project_id) from e
+
+    def get_inbox(self) -> Project:
+        """保存済みのINBOXを取得し、存在しなければ作成する."""
+        for project in self._projects.values():
+            if project.project_type is ProjectType.INBOX:
+                return project
+        inbox = Project.create_inbox()
+        self.save(inbox)
+        return inbox
 
     def get_all(self) -> list[Project]:
         """保存されている全てのProjectを取得する."""
@@ -291,6 +299,34 @@ class TestCreateTaskUseCase:
             (task,) = fixture_task_repository.saved_tasks
             assert task.due_date == Deadline(due_date)
 
+        def test_project_idを指定しない場合はINBOXに紐づく(
+            self,
+            fixture_task: Task,
+            fixture_project_repository: InMemoryProjectRepository,
+        ) -> None:
+            """Project未指定時にINBOXへTaskを紐づけることを確認する."""
+            (inbox,) = fixture_project_repository.get_all()
+            assert (fixture_task.project_id, inbox.project_type) == (
+                inbox.id,
+                ProjectType.INBOX,
+            )
+
+        def test_既存のINBOXにタスクが紐づく(
+            self,
+            fixture_task_repository: InMemoryTaskRepository,
+            fixture_project_repository: InMemoryProjectRepository,
+        ) -> None:
+            """既存のINBOXを再利用することを確認する."""
+            fixture_project_repository.save(Project(name="通常プロジェクト"))
+            inbox = Project.create_inbox()
+            fixture_project_repository.save(inbox)
+            request = CreateTaskRequest(title="タスク", description="")
+            CreateTaskUseCase(
+                fixture_task_repository, fixture_project_repository
+            ).execute(request)
+            (task,) = fixture_task_repository.saved_tasks
+            assert task.project_id == inbox.id
+
     class TestProjectに紐づけて作成できる:
         """指定されたProjectにTaskを紐づけて作成する."""
 
@@ -459,7 +495,11 @@ class TestCompleteTaskUseCase:
         @classmethod
         def fixture_task(cls, fixture_repository: InMemoryTaskRepository) -> Task:
             """リポジトリに保存済みのTaskを生成するフィクスチャ."""
-            task = Task(title="Test Task", description="Test Description")
+            task = Task(
+                project_id=UUID(int=0),
+                title="Test Task",
+                description="Test Description",
+            )
             fixture_repository.save(task)
             fixture_repository.saved_tasks.clear()
             return task
@@ -560,7 +600,11 @@ class TestCompleteTaskUseCase:
         @classmethod
         def fixture_task(cls) -> Task:
             """テスト用のTaskを生成するフィクスチャ."""
-            return Task(title="Test Task", description="Test Description")
+            return Task(
+                project_id=UUID(int=0),
+                title="Test Task",
+                description="Test Description",
+            )
 
         @pytest.fixture
         @classmethod
@@ -643,7 +687,9 @@ class TestCompleteTaskUseCase:
             """検証エラーを送出するTaskでユースケースを実行した結果を返すフィクスチャ."""
             repository = InMemoryTaskRepository()
             task = ValidationErrorTask(
-                title="Test Task", description="Test Description"
+                project_id=UUID(int=0),
+                title="Test Task",
+                description="Test Description",
             )
             repository.save(task)
             use_case = CompleteTaskUseCase(
@@ -690,7 +736,9 @@ class TestCompleteTaskUseCase:
         def fixture_task(cls, fixture_repository: InMemoryTaskRepository) -> Task:
             """ビジネスルール違反を送出するTaskを保存する."""
             task = BusinessRuleViolationTask(
-                title="Test Task", description="Test Description"
+                project_id=UUID(int=0),
+                title="Test Task",
+                description="Test Description",
             )
             fixture_repository.save(task)
             fixture_repository.saved_tasks.clear()
@@ -748,7 +796,11 @@ class TestCompleteTaskUseCase:
         def fixture_result(cls) -> Result:
             """completed_atを設定しないTaskでユースケースを実行した結果を返す."""
             repository = InMemoryTaskRepository()
-            task = NoCompletedAtTask(title="Test Task", description="Test Description")
+            task = NoCompletedAtTask(
+                project_id=UUID(int=0),
+                title="Test Task",
+                description="Test Description",
+            )
             repository.save(task)
             use_case = CompleteTaskUseCase(
                 task_repository=repository,
@@ -772,13 +824,17 @@ class TestGetCompletedAt:
     def test_completed_atが設定されているtaskから取得できる(self) -> None:
         """Taskに設定された完了時刻を返すことを確認する."""
         completed_at = dt.datetime.now(tz=dt.UTC)
-        task = Task(title="Test Task", description="Test Description")
+        task = Task(
+            project_id=UUID(int=0), title="Test Task", description="Test Description"
+        )
         task.completed_at = completed_at
         assert _get_completed_at(task) is completed_at
 
     def test_completed_atがnoneの場合はvalue_errorになる(self) -> None:
         """completed_atがNoneの場合にValueErrorになることを確認する."""
-        task = Task(title="Test Task", description="Test Description")
+        task = Task(
+            project_id=UUID(int=0), title="Test Task", description="Test Description"
+        )
         with pytest.raises(
             ValueError, match="完了したTaskにcompleted_atが設定されていません。"
         ):
@@ -801,7 +857,11 @@ class TestSetTaskPriorityUseCase:
         @classmethod
         def fixture_task(cls, fixture_repository: InMemoryTaskRepository) -> Task:
             """リポジトリに保存済みのTaskを生成するフィクスチャ."""
-            task = Task(title="Test Task", description="Test Description")
+            task = Task(
+                project_id=UUID(int=0),
+                title="Test Task",
+                description="Test Description",
+            )
             fixture_repository.save(task)
             fixture_repository.saved_tasks.clear()
             return task
@@ -885,7 +945,11 @@ class TestSetTaskPriorityUseCase:
         ) -> None:
             """高優先度以外への変更は保存され、通知されないことを確認する."""
             repository = InMemoryTaskRepository()
-            task = Task(title="Test Task", description="Test Description")
+            task = Task(
+                project_id=UUID(int=0),
+                title="Test Task",
+                description="Test Description",
+            )
             repository.save(task)
             repository.saved_tasks.clear()
             notification_port = SpyNotificationPort()
@@ -1009,7 +1073,9 @@ class TestGetTaskUseCase:
         @classmethod
         def fixture_task(cls, fixture_repository: InMemoryTaskRepository) -> Task:
             """取得対象のTaskをリポジトリに保存する."""
-            task = Task(title="テストタスク", description="説明")
+            task = Task(
+                project_id=UUID(int=0), title="テストタスク", description="説明"
+            )
             fixture_repository.save(task)
             return task
 
@@ -1098,6 +1164,7 @@ class TestUpdateTaskUseCase:
         def fixture_task(cls, fixture_repository: InMemoryTaskRepository) -> Task:
             """更新対象のTaskをリポジトリに保存する."""
             task = Task(
+                project_id=UUID(int=0),
                 title="更新前のタイトル",
                 description="更新前の説明",
                 due_date=Deadline(dt.datetime(2099, 1, 1, tzinfo=dt.UTC)),
@@ -1170,6 +1237,7 @@ class TestUpdateTaskUseCase:
         def fixture_task(cls) -> Task:
             """元の値を確認できるTaskを返す."""
             return Task(
+                project_id=UUID(int=0),
                 title="変更しないタイトル",
                 description="変更しない説明",
                 priority=Priority.LOW,
@@ -1210,6 +1278,7 @@ class TestUpdateTaskUseCase:
             """期限に空文字を指定すると期限が削除されることを確認する."""
             repository = InMemoryTaskRepository()
             task = Task(
+                project_id=UUID(int=0),
                 title="期限付きTask",
                 description="説明",
                 due_date=Deadline(dt.datetime(2099, 1, 1, tzinfo=dt.UTC)),
@@ -1229,7 +1298,7 @@ class TestUpdateTaskUseCase:
         def test_通知されない(self, priority: Priority) -> None:
             """優先度がHIGH以外の場合は通知されないことを確認する."""
             repository = InMemoryTaskRepository()
-            task = Task(title="Task", description="説明")
+            task = Task(project_id=UUID(int=0), title="Task", description="説明")
             repository.save(task)
             notification_port = SpyNotificationPort()
             result = UpdateTaskUseCase(
@@ -1327,7 +1396,7 @@ class TestUpdateTaskUseCase:
         @classmethod
         def fixture_result(cls) -> Result:
             """保存時にビジネスルール違反となる結果を返す."""
-            task = Task(title="更新前", description="説明")
+            task = Task(project_id=UUID(int=0), title="更新前", description="説明")
             repository = BusinessRuleViolationUpdateTaskRepository(task)
             return UpdateTaskUseCase(
                 task_repository=repository,
@@ -1359,7 +1428,7 @@ class TestDeleteTaskUseCase:
     def test存在するtaskを削除して削除結果を返す(self) -> None:
         """Taskを削除し、削除対象のIDを含む結果を返すことを確認する."""
         repository = InMemoryTaskRepository()
-        task = Task(title="削除対象", description="説明")
+        task = Task(project_id=UUID(int=0), title="削除対象", description="説明")
         repository.save(task)
         result = DeleteTaskUseCase(repository).execute(task.id)
 

@@ -112,20 +112,19 @@ class CreateTaskUseCase:
         try:
             params = request.to_execution_params()
             project_id = params.get("project_id")
-            if project_id:
+            if not project_id:
+                project_id = self.project_repository.get_inbox().id
+            else:
                 self.project_repository.get(project_id)
 
             task = Task(
                 title=params["title"],
                 description=params["description"],
+                project_id=project_id,
                 due_date=params.get("due_date"),
                 priority=params.get("priority", Priority.MEDIUM),
             )
-            if project_id:
-                task.project_id = project_id
-
             self.task_repository.save(task)
-
             return Result.success(TaskResponse.from_entity(task))
 
         except ProjectNotFoundError:

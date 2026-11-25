@@ -197,8 +197,12 @@ class TestProjectResponse:
                 name="テストプロジェクト", description="プロジェクトの説明"
             )
             project.id = UUID(PROJECT_ID)
-            project.add_task(Task(title="タスク1", description="説明1"))
-            project.add_task(Task(title="タスク2", description="説明2"))
+            project.add_task(
+                Task(project_id=UUID(int=0), title="タスク1", description="説明1")
+            )
+            project.add_task(
+                Task(project_id=UUID(int=0), title="タスク2", description="説明2")
+            )
             project.mark_completed(notes="完了メモ")
             project.completed_at = dt.datetime(
                 2026, 11, 1, 10, 20, 30, 123456, tzinfo=dt.UTC
@@ -304,8 +308,12 @@ class TestCompleteProjectResponse:
             """完了日時とタスクを指定したプロジェクトのレスポンスを返すフィクスチャ."""
             project = Project(name="テストプロジェクト")
             project.id = UUID(PROJECT_ID)
-            project.add_task(Task(title="タスク1", description="説明1"))
-            project.add_task(Task(title="タスク2", description="説明2"))
+            project.add_task(
+                Task(project_id=UUID(int=0), title="タスク1", description="説明1")
+            )
+            project.add_task(
+                Task(project_id=UUID(int=0), title="タスク2", description="説明2")
+            )
             project.mark_completed(notes="完了メモ")
             project.completed_at = dt.datetime(
                 2026, 1, 2, 3, 4, 5, 123456, tzinfo=dt.UTC

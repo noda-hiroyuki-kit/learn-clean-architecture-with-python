@@ -3,6 +3,7 @@
 """通知記録サービスのテスト."""
 
 import logging
+from uuid import UUID
 
 import pytest
 
@@ -19,7 +20,7 @@ def recorder() -> NotificationRecorder:
 @pytest.fixture
 def task() -> Task:
     """通知対象のタスクを生成する."""
-    return Task(title="Task", description="Description")
+    return Task(project_id=UUID(int=0), title="Task", description="Description")
 
 
 class TestNotificationRecorder:
@@ -32,7 +33,9 @@ class TestNotificationRecorder:
             self, recorder: NotificationRecorder, task: Task
         ) -> None:
             """繰り返し通知したタスクのIDを順に記録する."""
-            other_task = Task(title="Other", description="Description")
+            other_task = Task(
+                project_id=UUID(int=0), title="Other", description="Description"
+            )
             recorder.notify_task_completed(task)
             recorder.notify_task_completed(other_task)
 
@@ -63,7 +66,9 @@ class TestNotificationRecorder:
             self, recorder: NotificationRecorder, task: Task
         ) -> None:
             """繰り返し通知したタスクのIDを順に記録する."""
-            other_task = Task(title="Other", description="Description")
+            other_task = Task(
+                project_id=UUID(int=0), title="Other", description="Description"
+            )
             recorder.notify_task_high_priority(task)
             recorder.notify_task_high_priority(other_task)
 
@@ -94,7 +99,9 @@ class TestNotificationRecorder:
             self, recorder: NotificationRecorder, task: Task
         ) -> None:
             """タスクIDと残り日数の組を通知順に記録する."""
-            other_task = Task(title="Other", description="Description")
+            other_task = Task(
+                project_id=UUID(int=0), title="Other", description="Description"
+            )
             recorder.notify_task_deadline_approaching(task, 0)
             recorder.notify_task_deadline_approaching(other_task, 3)
 

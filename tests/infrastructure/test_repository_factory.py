@@ -3,6 +3,7 @@
 """リポジトリファクトリのテスト."""
 
 from typing import TYPE_CHECKING
+from uuid import UUID
 
 import pytest
 
@@ -56,7 +57,7 @@ class TestCreateRepositories:
             """プロジェクトの取得時に生成されたタスクリポジトリから読み込む."""
             task_repository, project_repository = repositories
             project = Project(name="Project")
-            task = Task(title="Task", description="Description")
+            task = Task(project_id=UUID(int=0), title="Task", description="Description")
             task.project_id = project.id
             project_repository.save(project)
             task_repository.save(task)

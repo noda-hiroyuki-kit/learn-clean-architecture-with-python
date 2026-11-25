@@ -2,11 +2,14 @@
 # Copyright (c) 2026 Noda Hiroyuki.
 """インメモリリポジトリのテスト."""
 
+from uuid import UUID
+
 import pytest
 
 from todo_app.domain.entities.project import Project
 from todo_app.domain.entities.task import Task
 from todo_app.domain.exceptions import ProjectNotFoundError, TaskNotFoundError
+from todo_app.domain.value_object import ProjectType
 from todo_app.infrastructure.persistence.memory import (
     InMemoryProjectRepository,
     InMemoryTaskRepository,
@@ -18,7 +21,7 @@ class TestInMemoryTaskRepository:
 
     def test_saveしたタスクをgetで取得できる(self) -> None:
         """saveしたタスクをgetで取得できることを確認する."""
-        task = Task(title="Task", description="Description")
+        task = Task(project_id=UUID(int=0), title="Task", description="Description")
         repository = InMemoryTaskRepository()
         repository.save(task)
 
@@ -28,7 +31,7 @@ class TestInMemoryTaskRepository:
 
     def test存在しないタスクは取得できない(self) -> None:
         """存在しないタスクを取得するとTaskNotFoundErrorになることを確認する."""
-        task = Task(title="Task", description="Description")
+        task = Task(project_id=UUID(int=0), title="Task", description="Description")
         repository = InMemoryTaskRepository()
 
         with pytest.raises(TaskNotFoundError) as exc_info:
@@ -38,7 +41,7 @@ class TestInMemoryTaskRepository:
 
     def test_deleteしたタスクは取得できない(self) -> None:
         """deleteしたタスクを取得するとTaskNotFoundErrorになることを確認する."""
-        task = Task(title="Task", description="Description")
+        task = Task(project_id=UUID(int=0), title="Task", description="Description")
         repository = InMemoryTaskRepository()
         repository.save(task)
         repository.delete(task.id)
@@ -51,10 +54,13 @@ class TestInMemoryTaskRepository:
     def test_find_by_projectでプロジェクトのタスクだけを取得できる(self) -> None:
         """指定したプロジェクトのタスクだけを取得できることを確認する."""
         project = Project(name="Project")
-        matching_task = Task(title="Matching", description="Description")
-        other_task = Task(title="Other", description="Description")
+        matching_task = Task(
+            project_id=UUID(int=0), title="Matching", description="Description"
+        )
+        other_task = Task(
+            project_id=UUID(int=1), title="Other", description="Description"
+        )
         matching_task.project_id = project.id
-        other_task.project_id = None
         repository = InMemoryTaskRepository()
         repository.save(matching_task)
         repository.save(other_task)
@@ -65,8 +71,12 @@ class TestInMemoryTaskRepository:
 
     def test_get_active_tasksで未完了タスクだけを取得できる(self) -> None:
         """完了タスクを除外して未完了タスクだけを取得できることを確認する."""
-        active_task = Task(title="Active", description="Description")
-        completed_task = Task(title="Completed", description="Description")
+        active_task = Task(
+            project_id=UUID(int=0), title="Active", description="Description"
+        )
+        completed_task = Task(
+            project_id=UUID(int=0), title="Completed", description="Description"
+        )
         completed_task.complete()
         repository = InMemoryTaskRepository()
         repository.save(active_task)
@@ -79,6 +89,36 @@ class TestInMemoryTaskRepository:
 
 class TestInMemoryProjectRepository:
     """インメモリのProjectリポジトリのテスト."""
+
+    def test_get_inboxはINBOXを作成して保存する(self) -> None:
+        """INBOXが存在しない場合は作成して保存する."""
+        repository = InMemoryProjectRepository()
+        inbox = repository.get_inbox()
+
+        assert (inbox.project_type, repository.get_all()) == (
+            ProjectType.INBOX,
+            [inbox],
+        )
+
+    def test_get_inboxは既存のINBOXを再利用する(self) -> None:
+        """通常プロジェクトではなく保存済みのINBOXを取得する."""
+        repository = InMemoryProjectRepository()
+        repository.save(Project(name="INBOX"))
+        inbox = Project.create_inbox()
+        repository.save(inbox)
+
+        assert repository.get_inbox() is inbox
+
+    def test_get_inboxは関連タスクを再読み込みする(self) -> None:
+        """INBOX取得時に関連タスクをリポジトリから読み込む."""
+        repository = InMemoryProjectRepository()
+        task_repository = InMemoryTaskRepository()
+        repository.set_task_repository(task_repository)
+        inbox = repository.get_inbox()
+        task = Task(title="Task", description="", project_id=inbox.id)
+        task_repository.save(task)
+
+        assert repository.get_inbox().tasks == [task]
 
     def test_saveしたプロジェクトをgetで取得できる(self) -> None:
         """saveしたプロジェクトをgetで取得できることを確認する."""
@@ -103,9 +143,13 @@ class TestInMemoryProjectRepository:
     def test_getでリポジトリ内のタスクに置き換わる(self) -> None:
         """getで関連タスクがリポジトリの内容に置き換わることを確認する."""
         project = Project(name="Test Project")
-        stale_task = Task(title="Stale Task", description="Stale Description")
+        stale_task = Task(
+            project_id=UUID(int=0), title="Stale Task", description="Stale Description"
+        )
         repository_task = Task(
-            title="Repository Task", description="Repository Description"
+            project_id=UUID(int=0),
+            title="Repository Task",
+            description="Repository Description",
         )
         project.add_task(stale_task)
         project.add_task(repository_task)
@@ -136,8 +180,10 @@ class TestInMemoryProjectRepository:
     def test_get_allで各プロジェクトのタスクを置き換える(self) -> None:
         """get_allで関連タスクを各プロジェクトにロードできることを確認する."""
         project = Project(name="Project")
-        task = Task(title="Task", description="Description")
-        project.add_task(Task(title="Stale", description="Description"))
+        task = Task(project_id=UUID(int=0), title="Task", description="Description")
+        project.add_task(
+            Task(project_id=UUID(int=0), title="Stale", description="Description")
+        )
         task_repository = InMemoryTaskRepository()
         task_repository.save(task)
         task.project_id = project.id

@@ -4,6 +4,7 @@
 """TaskPriorityCalculatorのテストモジュール."""
 
 import datetime as dt
+from uuid import UUID
 
 import pytest
 
@@ -57,6 +58,7 @@ def test_期限に応じた優先度が返される(
 
     monkeypatch.setattr(dt, "datetime", StubDatetime)
     task = Task(
+        project_id=UUID(int=0),
         title="Test Task",
         description="Test Description",
         due_date=Deadline(due_date),
@@ -69,5 +71,10 @@ def test_期限に応じた優先度が返される(
 @pytest.mark.parametrize("priority", list(Priority))
 def test_期限がない場合は元の優先度を返す(priority: Priority) -> None:
     """期限がない場合は設定済みの優先度をそのまま返す."""
-    task = Task(title="Test Task", description="Test Description", priority=priority)
+    task = Task(
+        project_id=UUID(int=0),
+        title="Test Task",
+        description="Test Description",
+        priority=priority,
+    )
     assert TaskPriorityCalculator.calculate_priority(task) is priority
