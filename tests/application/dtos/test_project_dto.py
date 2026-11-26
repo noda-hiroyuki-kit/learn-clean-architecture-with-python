@@ -19,7 +19,7 @@ from todo_app.application.dtos.task_dto import TaskResponse
 from todo_app.domain.entities.project import Project
 from todo_app.domain.entities.task import Task
 from todo_app.domain.exceptions import BusinessRuleViolationError, ValidationError
-from todo_app.domain.value_object import ProjectStatus
+from todo_app.domain.value_object import ProjectStatus, ProjectType
 
 if TYPE_CHECKING:
     from typing import Any
@@ -231,6 +231,14 @@ class TestProjectResponse:
             """プロジェクトの説明が設定されることを確認する."""
             assert fixture_response.description == "プロジェクトの説明"
 
+        @pytest.mark.parametrize("project_type", list(ProjectType))
+        def test_project_typeが列挙型のまま保持される(
+            self, project_type: ProjectType
+        ) -> None:
+            """プロジェクト種別がレスポンスに保持されることを確認する."""
+            project = Project(name="プロジェクト", project_type=project_type)
+            assert ProjectResponse.from_entity(project).project_type is project_type
+
         def test_statusが列挙型のまま保持される(
             self, fixture_response: ProjectResponse
         ) -> None:
@@ -255,7 +263,15 @@ class TestProjectResponse:
 
         @pytest.mark.parametrize(
             "field_name",
-            ["id", "name", "description", "status", "completion_date", "tasks"],
+            [
+                "id",
+                "name",
+                "description",
+                "project_type",
+                "status",
+                "completion_date",
+                "tasks",
+            ],
         )
         def test_フィールドを変更できない(
             self, fixture_response: ProjectResponse, field_name: str

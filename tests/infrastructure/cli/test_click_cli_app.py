@@ -3,6 +3,7 @@
 # ruff: noqa: SLF001
 """Click CLIのテスト."""
 
+from dataclasses import replace
 from unittest.mock import Mock, call
 
 import click
@@ -40,6 +41,7 @@ def project(task: TaskViewModel) -> ProjectViewModel:
         id="project-id",
         name="プロジェクト",
         description="プロジェクトの説明",
+        project_type="REGULAR",
         status_display="[ACTIVE]",
         task_count=1,
         completed_task_count=0,
@@ -137,6 +139,23 @@ class TestDisplayProjects:
 
 class TestProjectMenu:
     """プロジェクトメニューを検証する."""
+
+    def testINBOXではタスク追加を表示しない(
+        self,
+        cli: ClickCli,
+        project: ProjectViewModel,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """INBOXのメニューにタスク追加を表示しない."""
+        inbox = replace(project, project_type="INBOX")
+        cli.app.project_controller.handle_get.return_value = OperationResult.succeed(
+            inbox
+        )
+        monkeypatch.setattr(click, "prompt", Mock(return_value="2"))
+        cli._handle_project_menu(inbox)
+
+        assert "プロジェクトにタスクを追加" not in capsys.readouterr().out
 
     @pytest.fixture
     def actions(

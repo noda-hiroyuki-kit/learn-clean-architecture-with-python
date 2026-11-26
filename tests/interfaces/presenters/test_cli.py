@@ -12,7 +12,13 @@ from todo_app.application.dtos.project_dto import (
     ProjectResponse,
 )
 from todo_app.application.dtos.task_dto import TaskResponse
-from todo_app.domain.value_object import Priority, ProjectStatus, TaskStatus
+from todo_app.domain.entities.project import Project
+from todo_app.domain.value_object import (
+    Priority,
+    ProjectStatus,
+    ProjectType,
+    TaskStatus,
+)
 from todo_app.interfaces.presenters.cli import CliProjectPresenter, CliTaskPresenter
 from todo_app.interfaces.view_models.base import ErrorViewModel
 from todo_app.interfaces.view_models.project_vm import (
@@ -129,6 +135,18 @@ class TestCliTaskPresenter:
 class TestCliProjectPresenter:
     """プロジェクトの表示内容を検証する."""
 
+    @pytest.mark.parametrize("project_type", list(ProjectType))
+    def testプロジェクト種別を表示モデルに引き継ぐ(
+        self, project_type: ProjectType
+    ) -> None:
+        """エンティティのプロジェクト種別を文字列として引き継ぐ."""
+        project = Project(name="プロジェクト", project_type=project_type)
+        response = ProjectResponse.from_entity(project)
+
+        assert CliProjectPresenter().present_project(response).project_type == (
+            project_type.value
+        )
+
     def testタスクを含むプロジェクトを表示する(
         self, task_response: TaskResponse
     ) -> None:
@@ -138,6 +156,7 @@ class TestCliProjectPresenter:
             id="project-id",
             name="プロジェクト",
             description="説明",
+            project_type=ProjectType.REGULAR,
             status=ProjectStatus.ACTIVE,
             completion_date=None,
             tasks=[task_response, done_task],
@@ -156,6 +175,7 @@ class TestCliProjectPresenter:
             id="project-id",
             name="プロジェクト",
             description="説明",
+            project_type="REGULAR",
             status_display="[ACTIVE]",
             task_count=2,
             completed_task_count=1,
@@ -174,6 +194,7 @@ class TestCliProjectPresenter:
             id="project-id",
             name="プロジェクト",
             description="説明",
+            project_type=ProjectType.REGULAR,
             status=ProjectStatus.COMPLETED,
             completion_date=dt.datetime(2026, 3, 4, 5, 6, tzinfo=dt.UTC),
             tasks=[],
@@ -183,6 +204,7 @@ class TestCliProjectPresenter:
             id="project-id",
             name="プロジェクト",
             description="説明",
+            project_type="REGULAR",
             status_display="[COMPLETED]",
             task_count=0,
             completed_task_count=0,

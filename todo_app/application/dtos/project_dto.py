@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from todo_app.domain.entities.project import Project
-    from todo_app.domain.value_object import ProjectStatus
+    from todo_app.domain.value_object import ProjectStatus, ProjectType
 
 
 @dataclass(frozen=True)
@@ -63,6 +63,7 @@ class ProjectResponse:
     id: str
     name: str
     description: str
+    project_type: ProjectType
     status: ProjectStatus
     completion_date: datetime | None
     tasks: Sequence[TaskResponse]
@@ -74,6 +75,7 @@ class ProjectResponse:
             id=str(project.id),
             name=project.name,
             description=project.description,
+            project_type=project.project_type,
             status=project.status,
             completion_date=project.completed_at or None,
             tasks=[TaskResponse.from_entity(t) for t in project.tasks],

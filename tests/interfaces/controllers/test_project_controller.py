@@ -22,7 +22,7 @@ from todo_app.application.use_cases.project_use_cases import (
     ListProjectsUseCase,
     UpdateProjectUseCase,
 )
-from todo_app.domain.value_object import ProjectStatus
+from todo_app.domain.value_object import ProjectStatus, ProjectType
 from todo_app.interfaces.controllers.project_controller import ProjectController
 from todo_app.interfaces.presenters.base import ProjectPresenter
 from todo_app.interfaces.view_models.base import ErrorViewModel
@@ -62,6 +62,7 @@ class TestProjectController:
                 id="project-id",
                 name="プロジェクト",
                 description="説明",
+                project_type=ProjectType.REGULAR,
                 status=ProjectStatus.ACTIVE,
                 completion_date=None,
                 tasks=[],
@@ -70,6 +71,7 @@ class TestProjectController:
                 id="project-id",
                 name="プロジェクト",
                 description="説明",
+                project_type="REGULAR",
                 status_display="進行中",
                 task_count=0,
                 completed_task_count=0,
@@ -264,6 +266,7 @@ class TestProjectController:
                 id=project_id,
                 name="プロジェクト",
                 description="説明",
+                project_type=ProjectType.REGULAR,
                 status=ProjectStatus.ACTIVE,
                 completion_date=None,
                 tasks=[],
@@ -272,6 +275,7 @@ class TestProjectController:
                 id=project_id,
                 name="プロジェクト",
                 description="説明",
+                project_type="REGULAR",
                 status_display="進行中",
                 task_count=0,
                 completed_task_count=0,
@@ -366,6 +370,7 @@ class TestProjectController:
                     id="project-1",
                     name="プロジェクト1",
                     description="説明1",
+                    project_type=ProjectType.REGULAR,
                     status=ProjectStatus.ACTIVE,
                     completion_date=None,
                     tasks=[],
@@ -374,6 +379,7 @@ class TestProjectController:
                     id="project-2",
                     name="プロジェクト2",
                     description="説明2",
+                    project_type=ProjectType.INBOX,
                     status=ProjectStatus.ACTIVE,
                     completion_date=None,
                     tasks=[],
@@ -384,6 +390,7 @@ class TestProjectController:
                     id="project-1",
                     name="プロジェクト1",
                     description="説明1",
+                    project_type="REGULAR",
                     status_display="進行中",
                     task_count=0,
                     completed_task_count=0,
@@ -394,6 +401,7 @@ class TestProjectController:
                     id="project-2",
                     name="プロジェクト2",
                     description="説明2",
+                    project_type="INBOX",
                     status_display="進行中",
                     task_count=0,
                     completed_task_count=0,
@@ -469,6 +477,7 @@ class TestProjectController:
                 id=project_id,
                 name="更新後のプロジェクト",
                 description="更新後の説明",
+                project_type=ProjectType.REGULAR,
                 status=ProjectStatus.ACTIVE,
                 completion_date=None,
                 tasks=[],
@@ -477,6 +486,7 @@ class TestProjectController:
                 id=project_id,
                 name="更新後のプロジェクト",
                 description="更新後の説明",
+                project_type="REGULAR",
                 status_display="進行中",
                 task_count=0,
                 completed_task_count=0,

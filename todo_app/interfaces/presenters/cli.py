@@ -105,6 +105,7 @@ class CliProjectPresenter(ProjectPresenter):
             id=str(project_response.id),
             name=project_response.name,
             description=project_response.description,
+            project_type=project_response.project_type.value,
             status_display=f"[{project_response.status.name}]",
             task_count=len(project_response.tasks),
             completed_task_count=completed,
