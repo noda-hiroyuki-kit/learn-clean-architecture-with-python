@@ -30,8 +30,8 @@ class ClickCli:
             while True:
                 self._display_projects()
                 self._handle_selection()
-        except KeyboardInterrupt:
-            click.echo("\nGoodbye!", err=True)
+        except KeyboardInterrupt, click.Abort:
+            click.echo("\nGoodbye!")
             return 0
 
     def _display_projects(self) -> None:
@@ -74,17 +74,28 @@ class ClickCli:
             )
             click.echo(msg)
             click.echo("\n操作:")
-            click.echo("[1] プロジェクトを編集")
-            click.echo("[2] プロジェクトにタスクを追加")
-            click.echo("[3] メインメニューに戻る")
+            if project.project_type != "INBOX":
+                click.echo("[1] プロジェクトを編集")
+                click.echo("[2] プロジェクトにタスクを追加")
+                click.echo("[3] メインメニューに戻る")
+            else:
+                click.echo("[1] プロジェクトにタスクを追加")
+                click.echo("[2] メインメニューに戻る")
 
-            choice = click.prompt("操作を選択", type=str, default="3")
-            if choice == "1":
-                self._edit_project(project)
-            elif choice == "2":
-                self._add_task_to_project(project)
-            elif choice == "3":
-                break
+            if project.project_type != "INBOX":
+                choice = click.prompt("操作を選択", type=str, default="3")
+                if choice == "1":
+                    self._edit_project(project)
+                elif choice == "2":
+                    self._add_task_to_project(project)
+                elif choice == "3":
+                    break
+            else:
+                choice = click.prompt("操作を選択", type=str, default="2")
+                if choice == "1":
+                    self._add_task_to_project(project)
+                elif choice == "2":
+                    break
 
     def _create_task(self, project_id: str) -> TaskViewModel | None:
         """新しいタスクを作成する."""
@@ -238,6 +249,9 @@ class ClickCli:
         click.echo(f"説明:      {task.description}")
         click.echo(f"状態:      {task.status_display}")
         click.echo(f"優先度:    {task.priority_display}")
+        if task.completion_info:
+            click.echo(f"完了情報:  {task.completion_info}")
+        click.echo("=" * 40)
 
         # Display simplified action menu
         click.echo("\n操作内容:")

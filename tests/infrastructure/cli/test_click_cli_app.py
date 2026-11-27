@@ -100,7 +100,7 @@ class TestRun:
         monkeypatch.setattr(cli, "_handle_selection", selection)
         cli.run()
 
-        assert capsys.readouterr().err == "\nGoodbye!\n"
+        assert capsys.readouterr().out == "\nGoodbye!\n"
 
 
 class TestDisplayProjects:
@@ -140,14 +140,14 @@ class TestDisplayProjects:
 class TestProjectMenu:
     """プロジェクトメニューを検証する."""
 
-    def testINBOXではタスク追加を表示しない(
+    def testINBOXではプロジェクトを編集を表示しない(
         self,
         cli: ClickCli,
         project: ProjectViewModel,
         monkeypatch: pytest.MonkeyPatch,
         capsys: pytest.CaptureFixture[str],
     ) -> None:
-        """INBOXのメニューにタスク追加を表示しない."""
+        """INBOXのメニューにプロジェクト編集を表示しない."""
         inbox = replace(project, project_type="INBOX")
         cli.app.project_controller.handle_get.return_value = OperationResult.succeed(
             inbox
@@ -155,7 +155,7 @@ class TestProjectMenu:
         monkeypatch.setattr(click, "prompt", Mock(return_value="2"))
         cli._handle_project_menu(inbox)
 
-        assert "プロジェクトにタスクを追加" not in capsys.readouterr().out
+        assert "プロジェクトを編集" not in capsys.readouterr().out
 
     @pytest.fixture
     def actions(
