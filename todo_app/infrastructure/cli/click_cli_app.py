@@ -5,6 +5,7 @@
 # Copyright (c) 2026 Noda Hiroyuki.
 """Click CLIアプリケーションモジュール."""
 
+from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 
 import click
@@ -74,28 +75,133 @@ class ClickCli:
             )
             click.echo(msg)
             click.echo("\n操作:")
-            if project.project_type != "INBOX":
-                click.echo("[1] プロジェクトを編集")
-                click.echo("[2] プロジェクトにタスクを追加")
-                click.echo("[3] メインメニューに戻る")
-            else:
-                click.echo("[1] プロジェクトにタスクを追加")
-                click.echo("[2] メインメニューに戻る")
+            should_return_to_main_menu = False
+            detail_menu = self._factory_detail_menu(project)
+            if detail_menu:
+                detail_menu.display()
+                should_return_to_main_menu = detail_menu.handle(project)
+            if should_return_to_main_menu:
+                return
 
-            if project.project_type != "INBOX":
-                choice = click.prompt("操作を選択", type=str, default="3")
-                if choice == "1":
-                    self._edit_project(project)
-                elif choice == "2":
-                    self._add_task_to_project(project)
-                elif choice == "3":
-                    break
-            else:
-                choice = click.prompt("操作を選択", type=str, default="2")
-                if choice == "1":
-                    self._add_task_to_project(project)
-                elif choice == "2":
-                    break
+    def _factory_detail_menu(
+        self, project: ProjectViewModel
+    ) -> _DetailProjectMenu | None:
+        for menu in [self._InboxProjectMenu(self), self._RegularProjectMenu(self)]:
+            if menu.is_applicable(project):
+                return menu
+        return None
+
+    class _DetailProjectMenu(ABC):
+        """プロジェクト詳細メニューの基底クラス."""
+
+        def __init__(self, cli: ClickCli) -> None:
+            """コンストラクタ."""
+            self.cli = cli
+
+        @abstractmethod
+        def is_applicable(self, project: ProjectViewModel) -> bool:
+            """このメニューが適用可能かどうかを判定する.
+
+            Args:
+                project (ProjectViewModel): プロジェクトビュー
+
+            Returns:
+                bool: 適用可能かどうか
+
+            """
+            raise NotImplementedError
+
+        @abstractmethod
+        def display(self) -> None:
+            """このメニューを表示する."""
+            raise NotImplementedError
+
+        @abstractmethod
+        def handle(self, project: ProjectViewModel) -> bool:
+            """このメニューの操作を処理する.
+
+            Args:
+                project (ProjectViewModel): プロジェクトビュー
+
+            Returns:
+                bool: メニューを終了するかどうか
+
+            """
+            raise NotImplementedError
+
+    class _InboxProjectMenu(_DetailProjectMenu):
+        """INBOXプロジェクト用の詳細メニュー."""
+
+        def is_applicable(self, project: ProjectViewModel) -> bool:
+            """このメニューが適用可能かどうかを判定する.
+
+            Args:
+                project (ProjectViewModel): プロジェクトビュー
+
+            Returns:
+                bool: 適用可能かどうか
+
+            """
+            return project.project_type == "INBOX"
+
+        def display(self) -> None:
+            """このメニューを表示する."""
+            click.echo("[1] プロジェクトにタスクを追加")
+            click.echo("[2] メインメニューに戻る")
+
+        def handle(self, project: ProjectViewModel) -> bool:
+            """このメニューの操作を処理する.
+
+            Args:
+                project (ProjectViewModel): プロジェクトビュー
+
+            """
+            choice = click.prompt("操作を選択", type=str, default="2")
+            if choice == "1":
+                self.cli._add_task_to_project(project)  # noqa: SLF001
+            elif choice == "2":
+                return True
+            return False
+
+    class _RegularProjectMenu(_DetailProjectMenu):
+        """通常プロジェクト用の詳細メニュー."""
+
+        def is_applicable(self, project: ProjectViewModel) -> bool:
+            """このメニューが適用可能かどうかを判定する.
+
+            Args:
+                project (ProjectViewModel): プロジェクトビュー
+
+            Returns:
+                bool: 適用可能かどうか
+
+            """
+            return project.project_type != "INBOX"
+
+        def display(self) -> None:
+            """このメニューを表示する."""
+            click.echo("[1] プロジェクトを編集")
+            click.echo("[2] プロジェクトにタスクを追加")
+            click.echo("[3] メインメニューに戻る")
+
+        def handle(self, project: ProjectViewModel) -> bool:
+            """このメニューの操作を処理する.
+
+            Args:
+                project (ProjectViewModel): プロジェクトビュー
+
+            Returns:
+                bool: メニューを終了するかどうか
+
+            """
+            choice = click.prompt("操作を選択", type=str, default="3")
+            if choice == "1":
+                self.cli._edit_project(project)  # noqa: SLF001
+            elif choice == "2":
+                self.cli._add_task_to_project(project)  # noqa: SLF001
+            elif choice == "3":
+                return True
+            return False
 
     def _create_task(self, project_id: str) -> TaskViewModel | None:
         """新しいタスクを作成する."""

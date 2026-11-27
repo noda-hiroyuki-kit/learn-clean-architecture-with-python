@@ -157,6 +157,24 @@ class TestProjectMenu:
 
         assert "プロジェクトを編集" not in capsys.readouterr().out
 
+    def testINBOXでタスク追加を選ぶとCLIの追加処理を呼び出す(
+        self,
+        cli: ClickCli,
+        project: ProjectViewModel,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """INBOXメニューからCLIのタスク追加処理を呼び出す."""
+        inbox = replace(project, project_type="INBOX")
+        menu = ClickCli._InboxProjectMenu(cli)
+        menu.project = inbox
+        add_task = Mock()
+        monkeypatch.setattr(cli, "_add_task_to_project", add_task)
+        monkeypatch.setattr(click, "prompt", Mock(return_value="1"))
+
+        menu.handle(inbox)
+
+        assert add_task.call_args == call(inbox)
+
     @pytest.fixture
     def actions(
         self, cli: ClickCli, project: ProjectViewModel, monkeypatch: pytest.MonkeyPatch
