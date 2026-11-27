@@ -96,6 +96,30 @@ class InMemoryProjectRepository(ProjectRepository):
         """InMemoryProjectRepositoryの初期化."""
         self._projects: dict[UUID, Project] = {}
         self._task_repo: TaskRepository | None = None
+        self._initialize_inbox()
+
+    def _initialize_inbox(self) -> None:
+        """INBOXプロジェクトを初期化."""
+        inbox = self._fetch_inbox()
+        if not inbox:
+            inbox = Project.create_inbox()
+            self.save(inbox)
+
+    def _fetch_inbox(self) -> Project | None:
+        """INBOXプロジェクトを取得.
+
+        Returns:
+            Project | None: INBOXプロジェクトが存在すれば返す、存在しなければNone.
+
+        """
+        return next(
+            (
+                project
+                for project in self._projects.values()
+                if project.project_type == ProjectType.INBOX
+            ),
+            None,
+        )
 
     def set_task_repository(self, task_repo: TaskRepository) -> None:
         """Task repositoryを設定.

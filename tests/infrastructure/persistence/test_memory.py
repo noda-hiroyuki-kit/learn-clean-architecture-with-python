@@ -90,24 +90,15 @@ class TestInMemoryTaskRepository:
 class TestInMemoryProjectRepository:
     """インメモリのProjectリポジトリのテスト."""
 
-    def test_get_inboxはINBOXを作成して保存する(self) -> None:
-        """INBOXが存在しない場合は作成して保存する."""
+    def test_初期化時にINBOXが作成され取得できる(self) -> None:
+        """初期化時に作成されたINBOXが一覧とget_inboxで取得できる."""
         repository = InMemoryProjectRepository()
-        inbox = repository.get_inbox()
+        (inbox,) = repository.get_all()
 
-        assert (inbox.project_type, repository.get_all()) == (
+        assert (inbox.project_type, repository.get_inbox() is inbox) == (
             ProjectType.INBOX,
-            [inbox],
+            True,
         )
-
-    def test_get_inboxは既存のINBOXを再利用する(self) -> None:
-        """通常プロジェクトではなく保存済みのINBOXを取得する."""
-        repository = InMemoryProjectRepository()
-        repository.save(Project(name="INBOX"))
-        inbox = Project.create_inbox()
-        repository.save(inbox)
-
-        assert repository.get_inbox() is inbox
 
     def test_get_inboxは関連タスクを再読み込みする(self) -> None:
         """INBOX取得時に関連タスクをリポジトリから読み込む."""
@@ -175,7 +166,7 @@ class TestInMemoryProjectRepository:
 
         projects = repository.get_all()
 
-        assert projects == [first_project, second_project]
+        assert projects == [repository.get_inbox(), first_project, second_project]
 
     def test_get_allで各プロジェクトのタスクを置き換える(self) -> None:
         """get_allで関連タスクを各プロジェクトにロードできることを確認する."""
@@ -191,9 +182,9 @@ class TestInMemoryProjectRepository:
         repository.set_task_repository(task_repository)
         repository.save(project)
 
-        projects = repository.get_all()
+        projects = {loaded.id: loaded for loaded in repository.get_all()}
 
-        assert projects[0].tasks == [task]
+        assert projects[project.id].tasks == [task]
 
     def test_deleteしたプロジェクトは取得できない(self) -> None:
         """deleteしたプロジェクトを取得するとProjectNotFoundErrorになることを確認する."""
