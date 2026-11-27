@@ -24,6 +24,7 @@ from todo_app.domain.exceptions import (
     ProjectNotFoundError,
     ValidationError,
 )
+from todo_app.domain.value_object import ProjectType
 
 if TYPE_CHECKING:
     from todo_app.application.dtos.project_dto import (
@@ -201,6 +202,11 @@ class UpdateProjectUseCase:
         try:
             params = request.to_execution_params()
             project = self.project_repository.get(params["project_id"])
+
+            if project.project_type == ProjectType.INBOX:
+                return Result.failure(
+                    Error.business_rule_violation("INBOX プロジェクトは変更できません")
+                )
 
             if params["name"] is not None:
                 project.name = params["name"]
