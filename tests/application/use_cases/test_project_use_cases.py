@@ -633,6 +633,39 @@ class TestListProjectsUseCase:
 class TestUpdateProjectUseCase:
     """UpdateProjectUseCaseのテスト."""
 
+    class TestINBOXプロジェクトを更新できない:
+        """INBOXプロジェクトの更新を拒否する."""
+
+        @pytest.fixture
+        @classmethod
+        def fixture_result(cls) -> Result:
+            """INBOXプロジェクトの更新結果を返す."""
+            repository = InMemoryProjectRepository()
+            project = Project.create_inbox()
+            repository.save(project)
+            request = UpdateProjectRequest(
+                project_id=str(project.id), name="更新後の名前"
+            )
+            return UpdateProjectUseCase(project_repository=repository).execute(request)
+
+        @pytest.fixture
+        @classmethod
+        def fixture_error(cls, fixture_result: Result) -> Error:
+            """失敗結果からエラーを取り出す."""
+            error = fixture_result.error
+            assert error is not None
+            return error
+
+        def test_business_rule_violationを返す(self, fixture_error: Error) -> None:
+            """INBOXプロジェクトの更新がビジネスルール違反になる."""
+            assert (
+                fixture_error.code,
+                fixture_error.message,
+            ) == (
+                ErrorCode.BUSINESS_RULE_VIOLATION,
+                "INBOX プロジェクトは変更できません",
+            )
+
     class Testプロジェクトを更新できる:
         """指定されたプロジェクトの項目を更新する."""
 
