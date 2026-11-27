@@ -111,6 +111,15 @@ class TestInMemoryProjectRepository:
 
         assert repository.get_inbox().tasks == [task]
 
+    def test_INBOXが存在しない場合はget_inboxで作成する(self) -> None:
+        """INBOXが存在しない場合にget_inboxで新しく作成して保存する."""
+        repository = InMemoryProjectRepository()
+        repository.delete(repository.get_inbox().id)
+
+        inbox = repository.get_inbox()
+
+        assert repository.get_all() == [inbox]
+
     def test_saveしたプロジェクトをgetで取得できる(self) -> None:
         """saveしたプロジェクトをgetで取得できることを確認する."""
         project = Project(name="Project")
