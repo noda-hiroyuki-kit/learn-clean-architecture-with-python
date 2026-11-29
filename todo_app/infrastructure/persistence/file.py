@@ -56,7 +56,7 @@ class FileTaskRepository(TaskRepository):
     def __init__(self, data_directory: Path) -> None:
         """コンストラクタ."""
         self.task_file = data_directory / "tasks.json"
-        self.tasks = []
+        self._ensure_file_exists()
 
     def _ensure_file_exists(self) -> None:
         if not self.task_file.exists():

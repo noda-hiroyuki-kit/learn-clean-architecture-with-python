@@ -95,8 +95,7 @@ class TestFileTaskRepository:
 
     def test_ファイルが存在しない場合は空の配列を作成する(self, tmp_path: Path) -> None:
         """ファイルが存在しない場合に初期化する."""
-        repository = FileTaskRepository(tmp_path)
-        repository._ensure_file_exists()  # noqa: SLF001
+        FileTaskRepository(tmp_path)
 
         assert json.loads((tmp_path / "tasks.json").read_text()) == []
 
@@ -104,17 +103,20 @@ class TestFileTaskRepository:
         """既存ファイルの内容を上書きしない."""
         task_file = tmp_path / "tasks.json"
         task_file.write_text('[{"title": "existing"}]')
-        repository = FileTaskRepository(tmp_path)
-        repository._ensure_file_exists()  # noqa: SLF001
+        FileTaskRepository(tmp_path)
 
         assert json.loads(task_file.read_text()) == [{"title": "existing"}]
 
-    def test_ファイルが存在しない場合の取得はエラーになる(self, tmp_path: Path) -> None:
-        """存在しないファイルの読み込みエラーを通知する."""
+    def test_初期化後の空ファイルで未登録タスクを取得するとエラーになる(
+        self, tmp_path: Path
+    ) -> None:
+        """初期化後はドメインの未登録タスクエラーを通知する."""
         repository = FileTaskRepository(tmp_path)
 
-        with pytest.raises(FileNotFoundError):
+        with pytest.raises(TaskNotFoundError) as exc_info:
             repository.get(UUID(int=1))
+
+        assert exc_info.value.task_id == UUID(int=1)
 
     def test_タスクをJSON形式で保存する(
         self, repository: FileTaskRepository, task: Task
