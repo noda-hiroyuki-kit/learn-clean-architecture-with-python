@@ -4,7 +4,9 @@
 
 import datetime as dt
 import json
+import logging
 from typing import TYPE_CHECKING
+from unittest.mock import Mock
 from uuid import UUID
 
 import pytest
@@ -383,6 +385,45 @@ class TestFileProjectRepository:
         repository = FileProjectRepository(tmp_path, task_repository)
 
         assert repository.get(project.id).tasks == [task]
+
+    def test_タスク取得時の例外をログに記録してプロジェクトを返す(
+        self,
+        project_repository: FileProjectRepository,
+        task_repository: FileTaskRepository,
+        monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """関連タスクの読み込みエラーを例外情報とともに記録する."""
+        project = Project(name="Project")
+        project_repository.save(project)
+        error = OSError("タスクを読み込めません")
+        monkeypatch.setattr(task_repository, "find_by_project", Mock(side_effect=error))
+        caplog.set_level(logging.ERROR, logger=FileProjectRepository.__module__)
+
+        loaded = project_repository.get(project.id)
+
+        assert (
+            loaded.id,
+            [
+                (
+                    record.name,
+                    record.levelno,
+                    record.getMessage(),
+                    record.exc_info[1] if record.exc_info else None,
+                )
+                for record in caplog.records
+            ],
+        ) == (
+            project.id,
+            [
+                (
+                    FileProjectRepository.__module__,
+                    logging.ERROR,
+                    f"Error loading tasks for project {project.id}",
+                    error,
+                )
+            ],
+        )
 
     def test_プロジェクト削除時に関連タスクも削除する(
         self,
