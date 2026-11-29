@@ -8,6 +8,7 @@
 import json
 import logging
 from datetime import datetime
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
@@ -52,9 +53,9 @@ class JsonEncoder(json.JSONEncoder):
 class FileTaskRepository(TaskRepository):
     """ファイルベースのタスクリポジトリクラス."""
 
-    def __init__(self, data_dir: Path) -> None:
+    def __init__(self, data_directory: Path) -> None:
         """コンストラクタ."""
-        self.task_file = data_dir / "tasks.json"
+        self.task_file = data_directory / "tasks.json"
         self.tasks = []
 
     def _ensure_file_exists(self) -> None:
@@ -182,15 +183,15 @@ class FileTaskRepository(TaskRepository):
 class FileProjectRepository(ProjectRepository):
     """JSONファイルベースのプロジェクトリポジトリ."""
 
-    def __init__(self, data_dir: Path, task_repository: TaskRepository) -> None:
+    def __init__(self, data_directory: Path, task_repository: TaskRepository) -> None:
         """初期化処理.
 
         Args:
-            data_dir (Path): データディレクトリのパス.
+            data_directory (Path): データディレクトリのパス.
             task_repository (TaskRepository): タスクリポジトリ.
 
         """
-        self.projects_file = data_dir / "projects.json"
+        self.projects_file = data_directory / "projects.json"
         self._ensure_file_exists()
         self._task_repository = task_repository
         inbox = self._fetch_inbox()
