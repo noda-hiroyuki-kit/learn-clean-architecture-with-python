@@ -37,8 +37,7 @@ def create_repositories() -> tuple[TaskRepository, ProjectRepository]:
         raise NotImplementedError(msg)
     if repo_type == RepositoryType.MEMORY:
         task_repo = InMemoryTaskRepository()
-        project_repo = InMemoryProjectRepository()
-        project_repo.set_task_repository(task_repo)
+        project_repo = InMemoryProjectRepository(task_repo)
         return task_repo, project_repo
     value_error_msg = f"Invalid repository type: {repo_type}"
     raise ValueError(value_error_msg)

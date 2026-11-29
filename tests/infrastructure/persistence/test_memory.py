@@ -92,7 +92,8 @@ class TestInMemoryProjectRepository:
 
     def test_初期化時にINBOXが作成され取得できる(self) -> None:
         """初期化時に作成されたINBOXが一覧とget_inboxで取得できる."""
-        repository = InMemoryProjectRepository()
+        task_repository = InMemoryTaskRepository()
+        repository = InMemoryProjectRepository(task_repository)
         (inbox,) = repository.get_all()
 
         assert (inbox.project_type, repository.get_inbox() is inbox) == (
@@ -102,9 +103,8 @@ class TestInMemoryProjectRepository:
 
     def test_get_inboxは関連タスクを再読み込みする(self) -> None:
         """INBOX取得時に関連タスクをリポジトリから読み込む."""
-        repository = InMemoryProjectRepository()
         task_repository = InMemoryTaskRepository()
-        repository.set_task_repository(task_repository)
+        repository = InMemoryProjectRepository(task_repository)
         inbox = repository.get_inbox()
         task = Task(title="Task", description="", project_id=inbox.id)
         task_repository.save(task)
@@ -113,7 +113,8 @@ class TestInMemoryProjectRepository:
 
     def test_INBOXが存在しない場合はget_inboxで作成する(self) -> None:
         """INBOXが存在しない場合にget_inboxで新しく作成して保存する."""
-        repository = InMemoryProjectRepository()
+        task_repository = InMemoryTaskRepository()
+        repository = InMemoryProjectRepository(task_repository)
         repository.delete(repository.get_inbox().id)
 
         inbox = repository.get_inbox()
@@ -122,8 +123,9 @@ class TestInMemoryProjectRepository:
 
     def test_saveしたプロジェクトをgetで取得できる(self) -> None:
         """saveしたプロジェクトをgetで取得できることを確認する."""
+        task_repository = InMemoryTaskRepository()
         project = Project(name="Project")
-        repository = InMemoryProjectRepository()
+        repository = InMemoryProjectRepository(task_repository)
         repository.save(project)
 
         loaded_project = repository.get(project.id)
@@ -132,8 +134,9 @@ class TestInMemoryProjectRepository:
 
     def test存在しないプロジェクトは取得できない(self) -> None:
         """存在しないプロジェクトを取得するとProjectNotFoundErrorになることを確認する."""
+        task_repository = InMemoryTaskRepository()
         project = Project(name="Project")
-        repository = InMemoryProjectRepository()
+        repository = InMemoryProjectRepository(task_repository)
 
         with pytest.raises(ProjectNotFoundError) as exc_info:
             repository.get(project.id)
@@ -157,8 +160,7 @@ class TestInMemoryProjectRepository:
 
         task_repository = InMemoryTaskRepository()
         task_repository.save(repository_task)
-        project_repository = InMemoryProjectRepository()
-        project_repository.set_task_repository(task_repository)
+        project_repository = InMemoryProjectRepository(task_repository)
         project_repository.save(project)
 
         loaded_project = project_repository.get(project.id)
@@ -167,9 +169,10 @@ class TestInMemoryProjectRepository:
 
     def test_get_allで全プロジェクトを取得できる(self) -> None:
         """get_allですべてのプロジェクトを取得できることを確認する."""
+        task_repository = InMemoryTaskRepository()
         first_project = Project(name="First")
         second_project = Project(name="Second")
-        repository = InMemoryProjectRepository()
+        repository = InMemoryProjectRepository(task_repository)
         repository.save(first_project)
         repository.save(second_project)
 
@@ -187,8 +190,7 @@ class TestInMemoryProjectRepository:
         task_repository = InMemoryTaskRepository()
         task_repository.save(task)
         task.project_id = project.id
-        repository = InMemoryProjectRepository()
-        repository.set_task_repository(task_repository)
+        repository = InMemoryProjectRepository(task_repository)
         repository.save(project)
 
         projects = {loaded.id: loaded for loaded in repository.get_all()}
@@ -197,8 +199,9 @@ class TestInMemoryProjectRepository:
 
     def test_deleteしたプロジェクトは取得できない(self) -> None:
         """deleteしたプロジェクトを取得するとProjectNotFoundErrorになることを確認する."""
+        task_repository = InMemoryTaskRepository()
         project = Project(name="Project")
-        repository = InMemoryProjectRepository()
+        repository = InMemoryProjectRepository(task_repository)
         repository.save(project)
         repository.delete(project.id)
 

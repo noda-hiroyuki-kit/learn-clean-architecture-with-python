@@ -92,10 +92,15 @@ class InMemoryTaskRepository(TaskRepository):
 class InMemoryProjectRepository(ProjectRepository):
     """Project repositoryのin-memory実装."""
 
-    def __init__(self) -> None:
-        """InMemoryProjectRepositoryの初期化."""
+    def __init__(self, task_repository: TaskRepository) -> None:
+        """InMemoryProjectRepositoryの初期化.
+
+        Args:
+            task_repository (TaskRepository): タスクリポジトリ.
+
+        """
         self._projects: dict[UUID, Project] = {}
-        self._task_repo: TaskRepository | None = None
+        self._task_repository = task_repository
         self._initialize_inbox()
 
     def _initialize_inbox(self) -> None:
@@ -121,15 +126,6 @@ class InMemoryProjectRepository(ProjectRepository):
             None,
         )
 
-    def set_task_repository(self, task_repo: TaskRepository) -> None:
-        """Task repositoryを設定.
-
-        Args:
-            task_repo (TaskRepository): 設定するタスクリポジトリ.
-
-        """
-        self._task_repo = task_repo
-
     def _load_project_tasks(self, project: Project) -> None:
         """プロジェクトに関連するタスクをロード.
 
@@ -137,9 +133,7 @@ class InMemoryProjectRepository(ProjectRepository):
             project (Project): タスクをロードするプロジェクト.
 
         """
-        if not self._task_repo:
-            return
-        project.replace_tasks(self._task_repo.find_by_project(project.id))
+        project.replace_tasks(self._task_repository.find_by_project(project.id))
 
     def get(self, project_id: UUID) -> Project:
         """指定されたIDのプロジェクトを取得.
