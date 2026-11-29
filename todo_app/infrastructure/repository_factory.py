@@ -8,6 +8,10 @@
 from typing import TYPE_CHECKING
 
 from todo_app.infrastructure.config import Config, RepositoryType
+from todo_app.infrastructure.persistence.file import (
+    FileProjectRepository,
+    FileTaskRepository,
+)
 from todo_app.infrastructure.persistence.memory import (
     InMemoryProjectRepository,
     InMemoryTaskRepository,
@@ -26,18 +30,19 @@ def create_repositories() -> tuple[TaskRepository, ProjectRepository]:
             作成されたタスクとプロジェクトのリポジトリ
 
     Raises:
-        NotImplementedError: ファイルリポジトリが未実装の場合
         ValueError: 無効なリポジトリタイプの場合
 
     """
-    repo_type = Config.get_repository_type()
+    repository_type = Config.get_repository_type()
 
-    if repo_type == RepositoryType.FILE:
-        msg = "File repository is not implemented yet."
-        raise NotImplementedError(msg)
-    if repo_type == RepositoryType.MEMORY:
-        task_repo = InMemoryTaskRepository()
-        project_repo = InMemoryProjectRepository(task_repo)
-        return task_repo, project_repo
-    value_error_msg = f"Invalid repository type: {repo_type}"
+    if repository_type == RepositoryType.FILE:
+        data_directory = Config.get_data_directory()
+        task_repository = FileTaskRepository(data_directory)
+        project_repository = FileProjectRepository(data_directory, task_repository)
+        return task_repository, project_repository
+    if repository_type == RepositoryType.MEMORY:
+        task_repository = InMemoryTaskRepository()
+        project_repository = InMemoryProjectRepository(task_repository)
+        return task_repository, project_repository
+    value_error_msg = f"Invalid repository type: {repository_type}"
     raise ValueError(value_error_msg)

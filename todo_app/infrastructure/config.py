@@ -7,6 +7,7 @@
 
 import os
 from enum import Enum
+from pathlib import Path
 
 from dotenv import load_dotenv
 
@@ -24,6 +25,7 @@ class Config:
     """アプリの設定を管理するクラス."""
 
     DEFAULT_REPOSITORY_TYPE: RepositoryType = RepositoryType.MEMORY
+    DEFAULT_DATA_DIR = "repo_data"
 
     @classmethod
     def get_repository_type(cls) -> RepositoryType:
@@ -44,3 +46,16 @@ class Config:
         except ValueError as e:
             msg = f"無効なリポジトリタイプです: {repo_type_str}"
             raise ValueError(msg) from e
+
+    @classmethod
+    def get_data_directory(cls) -> Path:
+        """データディレクトリのパスを取得する.
+
+        Returns:
+            Path: データディレクトリのパス.
+
+        """
+        data_dir = os.getenv("TODO_DATA_DIR", cls.DEFAULT_DATA_DIR)
+        path = Path(data_dir)
+        path.mkdir(parents=True, exist_ok=True)
+        return path

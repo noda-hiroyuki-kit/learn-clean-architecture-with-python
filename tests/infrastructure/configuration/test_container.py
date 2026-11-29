@@ -146,12 +146,12 @@ class TestCreateApplication:
     def testリポジトリ生成時のエラーを伝播する(
         self, monkeypatch: pytest.MonkeyPatch, recorder: NotificationRecorder
     ) -> None:
-        """未実装リポジトリの指定時にエラーを呼び出し元に伝える."""
-        monkeypatch.setenv("TODO_REPOSITORY_TYPE", "file")
+        """無効なリポジトリ設定のエラーを呼び出し元に伝える."""
+        monkeypatch.setenv("TODO_REPOSITORY_TYPE", "invalid")
 
-        with pytest.raises(NotImplementedError) as exc_info:
+        with pytest.raises(ValueError, match="無効なリポジトリタイプです") as exc_info:
             container.create_application(
                 recorder, Mock(spec=TaskPresenter), Mock(spec=ProjectPresenter)
             )
 
-        assert str(exc_info.value) == "File repository is not implemented yet."
+        assert str(exc_info.value) == "無効なリポジトリタイプです: invalid"
