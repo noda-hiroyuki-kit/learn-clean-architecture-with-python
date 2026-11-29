@@ -40,5 +40,9 @@ class ProjectNotFoundError(DomainError):
         super().__init__(f"id {project_id} のプロジェクトは見つかりません.")
 
 
+class InboxNotFoundError(DomainError):
+    """INBOXプロジェクトが存在しない場合に発生."""
+
+
 class BusinessRuleViolationError(DomainError):
     """ビジネスルールに違反した場合に発生."""

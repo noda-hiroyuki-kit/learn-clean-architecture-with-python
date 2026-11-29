@@ -9,10 +9,25 @@ from uuid import UUID
 
 import pytest
 
+from todo_app.domain.entities.project import Project
 from todo_app.domain.entities.task import Task
-from todo_app.domain.exceptions import TaskNotFoundError
-from todo_app.domain.value_object import Deadline, Priority, ProjectStatus, TaskStatus
-from todo_app.infrastructure.persistence.file import FileTaskRepository, JsonEncoder
+from todo_app.domain.exceptions import (
+    InboxNotFoundError,
+    ProjectNotFoundError,
+    TaskNotFoundError,
+)
+from todo_app.domain.value_object import (
+    Deadline,
+    Priority,
+    ProjectStatus,
+    ProjectType,
+    TaskStatus,
+)
+from todo_app.infrastructure.persistence.file import (
+    FileProjectRepository,
+    FileTaskRepository,
+    JsonEncoder,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -35,6 +50,21 @@ def task() -> Task:
         due_date=Deadline(dt.datetime.now(tz=dt.UTC) + dt.timedelta(days=30)),
         priority=Priority.HIGH,
     )
+
+
+@pytest.fixture
+def task_repository(tmp_path: Path) -> FileTaskRepository:
+    """空のタスクファイルを用意したリポジトリを返す."""
+    (tmp_path / "tasks.json").write_text("[]")
+    return FileTaskRepository(tmp_path)
+
+
+@pytest.fixture
+def project_repository(
+    tmp_path: Path, task_repository: FileTaskRepository
+) -> FileProjectRepository:
+    """空のプロジェクトファイルを用意したリポジトリを返す."""
+    return FileProjectRepository(tmp_path, task_repository)
 
 
 class TestJsonEncoder:
@@ -244,3 +274,138 @@ class TestFileTaskRepository:
         repository.task_file.write_text(json.dumps(data))
 
         assert repository.get(task.id).id == task.id
+
+
+class TestFileProjectRepository:
+    """ファイルベースのプロジェクトリポジトリのテスト."""
+
+    def test_初期化時にINBOXを作成してファイルに保存する(
+        self, project_repository: FileProjectRepository
+    ) -> None:
+        """存在しないファイルとINBOXを初期化する."""
+        (inbox,) = project_repository.get_all()
+
+        assert (
+            project_repository.projects_file.exists(),
+            inbox.project_type,
+            json.loads(project_repository.projects_file.read_text())[0]["project_type"],
+        ) == (True, ProjectType.INBOX, "INBOX")
+
+    def test_既存のINBOXを再利用して重複作成しない(
+        self,
+        task_repository: FileTaskRepository,
+        tmp_path: Path,
+    ) -> None:
+        """再初期化してもINBOXを一つだけ保持する."""
+        repository = FileProjectRepository(tmp_path, task_repository)
+
+        assert len(repository.get_all()) == 1
+
+    def test_プロジェクトをJSONに保存して復元する(
+        self, project_repository: FileProjectRepository
+    ) -> None:
+        """完了状態を含むプロジェクトをファイルから復元する."""
+        project = Project(name="Project", description="Description")
+        project.mark_completed("Finished")
+        project_repository.save(project)
+
+        loaded = project_repository.get(project.id)
+
+        assert (
+            loaded.id,
+            loaded.name,
+            loaded.description,
+            loaded.status,
+            loaded.completed_at,
+            loaded.completion_notes,
+        ) == (
+            project.id,
+            "Project",
+            "Description",
+            ProjectStatus.COMPLETED,
+            project.completed_at,
+            "Finished",
+        )
+
+    def test_同じIDの保存はプロジェクトを更新する(
+        self, project_repository: FileProjectRepository
+    ) -> None:
+        """同じIDのプロジェクトを重複させずに更新する."""
+        project = Project(name="Original")
+        project_repository.save(project)
+        project.name = "Updated"
+        project_repository.save(project)
+
+        assert [
+            (item["id"], item["name"])
+            for item in json.loads(project_repository.projects_file.read_text())
+            if item["id"] == str(project.id)
+        ] == [
+            (str(project.id), "Updated"),
+        ]
+
+    def test_存在しないプロジェクトの取得ではID付きの例外になる(
+        self, project_repository: FileProjectRepository
+    ) -> None:
+        """存在しないIDを例外に含める."""
+        project_id = UUID(int=100)
+
+        with pytest.raises(ProjectNotFoundError) as exc_info:
+            project_repository.get(project_id)
+
+        assert exc_info.value.project_id == project_id
+
+    def test_get_allですべてのプロジェクトを取得する(
+        self, project_repository: FileProjectRepository
+    ) -> None:
+        """INBOXを含むすべてのプロジェクトを返す."""
+        project = Project(name="Project")
+        project_repository.save(project)
+
+        assert [item.id for item in project_repository.get_all()] == [
+            project_repository.get_inbox().id,
+            project.id,
+        ]
+
+    def test_プロジェクト保存時に関連タスクも保存して再取得する(
+        self,
+        project_repository: FileProjectRepository,
+        task_repository: FileTaskRepository,
+        tmp_path: Path,
+    ) -> None:
+        """プロジェクトと関連タスクをそれぞれのファイルに保存する."""
+        project = Project(name="Project")
+        task = Task(title="Task", description="", project_id=project.id)
+        project.add_task(task)
+        project_repository.save(project)
+        repository = FileProjectRepository(tmp_path, task_repository)
+
+        assert repository.get(project.id).tasks == [task]
+
+    def test_プロジェクト削除時に関連タスクも削除する(
+        self,
+        project_repository: FileProjectRepository,
+        task_repository: FileTaskRepository,
+    ) -> None:
+        """削除したプロジェクトのタスクもタスクリポジトリから削除する."""
+        project = Project(name="Project")
+        task = Task(title="Task", description="", project_id=project.id)
+        project.add_task(task)
+        project_repository.save(project)
+
+        project_repository.delete(project.id)
+
+        assert (
+            [item.id for item in project_repository.get_all()],
+            task_repository.find_by_project(project.id),
+        ) == ([project_repository.get_inbox().id], [])
+
+    def test_INBOXが存在しない場合の取得はエラーになる(
+        self, project_repository: FileProjectRepository
+    ) -> None:
+        """INBOXが削除された場合に専用の例外を送出する."""
+        inbox_id = project_repository.get_inbox().id
+        project_repository.delete(inbox_id)
+
+        with pytest.raises(InboxNotFoundError):
+            project_repository.get_inbox()
