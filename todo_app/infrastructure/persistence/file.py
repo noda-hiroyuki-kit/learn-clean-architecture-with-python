@@ -336,11 +336,6 @@ class FileProjectRepository(ProjectRepository):
 
     def _load_project_tasks(self, project: Project) -> None:
         try:
-            project._tasks.clear()  # noqa: SLF001 #あとで修正する
-
-            tasks = self._task_repository.find_by_project(project.id)
-
-            for task in tasks:
-                project._tasks[task.id] = task  # noqa: SLF001 #あとで修正する
+            project.replace_tasks(self._task_repository.find_by_project(project.id))
         except Exception:
             logger.exception("Error loading tasks for project %s", project.id)

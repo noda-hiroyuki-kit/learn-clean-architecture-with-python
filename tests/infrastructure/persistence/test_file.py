@@ -386,6 +386,24 @@ class TestFileProjectRepository:
 
         assert repository.get(project.id).tasks == [task]
 
+    @pytest.mark.parametrize("get_all", [False, True])
+    def test_完了済みプロジェクトの関連タスクを復元する(
+        self, project_repository: FileProjectRepository, *, get_all: bool
+    ) -> None:
+        """完了済みプロジェクトでも関連タスクを復元する."""
+        project = Project(name="Project")
+        task = Task(title="Task", description="", project_id=project.id)
+        project.add_task(task)
+        project.mark_completed()
+        project_repository.save(project)
+
+        if get_all:
+            loaded = next(p for p in project_repository.get_all() if p.id == project.id)
+        else:
+            loaded = project_repository.get(project.id)
+
+        assert loaded.tasks == [task]
+
     def test_タスク取得時の例外をログに記録してプロジェクトを返す(
         self,
         project_repository: FileProjectRepository,
