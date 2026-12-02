@@ -287,7 +287,7 @@ class TestCreateTaskUseCase:
             fixture_project_repository: InMemoryProjectRepository,
         ) -> None:
             """リクエストで指定した期限がTaskに設定されることを確認する."""
-            due_date = dt.datetime.fromisoformat("2026-12-01T10:00:00+09:00")
+            due_date = dt.datetime.now(tz=dt.UTC) + dt.timedelta(days=1)
             request = CreateTaskRequest(
                 title="テストタスク",
                 description="タスクの説明",
