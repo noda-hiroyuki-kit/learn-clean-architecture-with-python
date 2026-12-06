@@ -12,6 +12,7 @@
     "words": [
         "Abstra",
         "addopts",
+        "basetemp",
         "caplog",
         "capsys",
         "celerybeat",

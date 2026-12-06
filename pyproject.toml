@@ -154,7 +154,7 @@ uv_python_preference = "system"
 runner = "uv-venv-lock-runner"
 description = "Run test under {base_python}"
 allowlist_externals = ["pytest", "ty", "prek","uv", "pinact", "zizmor"]
-commands=[["pytest"]]
+commands=[["pytest", "--basetemp={env_tmp_dir}"]]
 
 [tool.tox.env.dependency]
 runner = "uv-venv-lock-runner"
